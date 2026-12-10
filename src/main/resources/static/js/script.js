@@ -200,6 +200,57 @@ async function loadLeads() {
     }
 }
 
+function renderLeads(leads, container) {
+
+    container.innerHTML = leads.map(lead => {
+        const isProtected = Boolean(lead.advertisingProtected);
+        const badgeText = isProtected
+            ? "Reklamebeskyttet"
+            : "Ikke reklamebeskyttet";
+
+        const badgeClass = isProtected
+            ? "badge badge--protected"
+            : "badge badge--open";
+
+        return `
+            <button
+                type="button"
+                class="lead-canoe"
+                data-cvr="${escapeHtml(lead.cvr ?? "")}"
+            >
+                <span class="lead-canoe__main">
+                    <strong class="lead-canoe__name">
+                        ${escapeHtml(lead.companyName ?? "Ukendt virksomhed")}
+                    </strong>
+
+                    <span class="lead-canoe__meta">
+                        <span>CVR: <strong>${escapeHtml(lead.cvr ?? "-")}</strong></span>
+                    </span>
+                </span>
+
+                <span class="lead-canoe__stats">
+                    <span class="lead-canoe__employees">
+                        <strong>${escapeHtml(lead.employeeCount ?? 0)}</strong>
+                        medarbejdere
+                    </span>
+
+                    <span class="${badgeClass}">${badgeText}</span>
+                </span>
+
+                <span class="lead-canoe__chevron">›</span>
+            </button>
+        `;
+    }).join("");
+
+    container.querySelectorAll(".lead-canoe").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const cvr = btn.dataset.cvr;
+            navigateTo(`/leads/${cvr}`);
+        });
+    });
+}
+
+
 //Search Function
 async function searchCompanies() {
     const input = document.getElementById("company-search-input");
