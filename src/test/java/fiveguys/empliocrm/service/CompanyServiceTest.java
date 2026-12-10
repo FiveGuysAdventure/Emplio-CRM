@@ -3,6 +3,7 @@ package fiveguys.empliocrm.service;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
+import fiveguys.empliocrm.repository.LeadListRepo;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -15,7 +16,7 @@ import static org.mockito.Mockito.when;
 public class CompanyServiceTest {
 
     CompanyRepo companyRepo = mock(CompanyRepo.class);
-    CompanyService companyService = new CompanyService(companyRepo);
+    CompanyService companyService = new CompanyService(mock(LeadListRepo.class), companyRepo);
 
     @Test
     void findsCompany() {

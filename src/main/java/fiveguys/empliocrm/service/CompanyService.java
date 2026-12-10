@@ -42,7 +42,6 @@ public class CompanyService {
     }
 
 
-
     public Company getCompanyByCvr(String cvr) {
         return companyRepo.findByCvr(cvr)
                 .orElseThrow(() -> new CompanyNotFoundException(cvr));
