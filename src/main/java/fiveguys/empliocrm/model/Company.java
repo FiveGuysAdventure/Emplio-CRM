@@ -21,7 +21,7 @@ public class Company {
     @Column(name = "employee_count")
     private Integer employeeCount;
 
-    @Column(name = "contact_phone", unique = true, nullable = false)
+    @Column(name = "contact_phone", unique = true)
     private String contactPhone;
 
     @Column(name = "advertising_protected", nullable = false)
