@@ -309,7 +309,8 @@ function renderPagination(container) {
                 Forrige
             </button>
             
-            ${pages.map(page => {if (page === "...") {
+            ${pages.map(page => {
+        if (page === "...") {
             return `<span class="pagination-ellipsis">...</span>`;
         }
 
