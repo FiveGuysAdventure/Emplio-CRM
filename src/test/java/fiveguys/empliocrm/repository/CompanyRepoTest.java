@@ -30,7 +30,6 @@ class CompanyRepoTest {
         Optional<Company> found = companyRepo.findByCvr("12345678");
 
         assertTrue(found.isPresent());
-        assertEquals(saved.getId(), found.get().getId());
         assertEquals("Test Selskab", found.get().getCompanyName());
         assertEquals(28, found.get().getEmployeeCount());
         assertEquals(false, found.get().getAdvertisingProtected());

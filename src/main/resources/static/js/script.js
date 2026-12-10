@@ -463,6 +463,48 @@ async function loadCompanyDetail(cvr) {
     }
 }
 
+// Load Company Details
+async function loadCompanyDetail(cvr) {
+    const container = document.getElementById("company-detail");
+
+    try {
+        const response = await fetch(`/companies/${cvr}`);
+
+        if (!response.ok) {
+            const message = await response.text();
+            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
+            return;
+        }
+
+        const company = await response.json();
+
+        const badge = company.advertisingProtected
+            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
+            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+
+        container.innerHTML = `
+            <h1>${company.companyName}</h1>
+            ${badge}
+
+            <dl class="company-info">
+                <dt>CVR</dt>
+                <dd>${company.cvr}</dd>
+
+                <dt>Antal medarbejdere</dt>
+                <dd>${company.employeeCount}</dd>
+
+                <dt>Telefon</dt>
+                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
+
+                <dt>Lead-status</dt>
+                <dd>Kommer senere</dd>
+            </dl>
+        `;
+    } catch (error) {
+        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
+    }
+}
+
 function escapeHtml(value) {
     return String(value)
         .replaceAll("&", "&")

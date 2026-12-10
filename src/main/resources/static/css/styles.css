@@ -318,6 +318,38 @@ main {
     .lead-canoe__chevron {
         display: none;
     }
+
+    .back-link {
+        display: inline-block;
+        margin-bottom: 16px;
+        color: var(--muted);
+        text-decoration: none;
+    }
+
+    .back-link:hover {
+        color: var(--accent);
+    }
+
+    .company-info {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 12px 24px;
+        max-width: 720px;
+        margin: 20px 0 0;
+        padding: 24px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+    }
+
+    .company-info dt {
+        color: var(--muted);
+    }
+
+    .company-info dd {
+        margin: 0;
+        font-weight: 500;
+    }
 }
 .company-search {
     display: flex;

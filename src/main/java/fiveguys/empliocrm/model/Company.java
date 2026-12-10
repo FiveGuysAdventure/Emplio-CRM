@@ -7,10 +7,6 @@ import jakarta.persistence.*;
 public class Company {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "company_id")
-    private Long id;
-
     @Column(name = "cvr", unique = true)
     private String cvr;
 
@@ -20,7 +16,7 @@ public class Company {
     @Column(name = "employee_count")
     private Integer employeeCount;
 
-    @Column(name = "contact_phone", unique = true)
+    @Column(name = "contact_phone")
     private String contactPhone;
 
     @Column(name = "advertising_protected")
@@ -41,15 +37,6 @@ public class Company {
         this.contactPhone = contactPhone;
         this.advertisingProtected = advertisingProtected;
     }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getCvr() {
         return cvr;
     }
