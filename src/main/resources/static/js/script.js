@@ -3,8 +3,23 @@ function showAllLeadsPage() {
     return `
         <section class="leads-overview-page">
             <h1>Leads Liste</h1>
+
             <div class="panel">
+
+                <div class="company-search">
+                    <input
+                        type="search"
+                        id="company-search-input"   
+                        placeholder="Søg efter virksomhed eller CVR..."
+                    >
+
+                    <button id="company-search-button">
+                        Søg
+                    </button>
+                </div>
+
                 <div class="leads-list" id="leads-body" role="list"></div>
+
             </div>
         </section>
     `;
@@ -37,8 +52,10 @@ function showCustomerHistoryPage() {
 function showCompanyDetailPage(cvr) {
     return `
         <section class="company-detail-page">
-            <a href="/leads" data-link>← Tilbage til leads</a>
-            <h1>Selskab ${cvr}</h1>
+            <a href="/leads" data-link class="back-link">← Tilbage til leads</a>
+            <div id="company-detail">
+                <p class="leads-status">Henter selskab...</p>
+            </div>
         </section>
     `;
 }
@@ -46,7 +63,7 @@ function showCompanyDetailPage(cvr) {
 // ---------- RUTER ----------
 const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
-    "/leads": {side: showAllLeadsPage, needsLogin: false, onRender: loadLeads},
+    "/leads": {side: showAllLeadsPage, needsLogin: false, onRender: ()=> {loadLeads(); setupCompanySearch();}},
     "/active-leads": {side: showActiveLeadsPage, needsLogin: false},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
@@ -62,6 +79,7 @@ function handleRoutes() {
     if (path.startsWith("/leads/")) {
         const cvr = path.split("/")[2];
         document.getElementById("app").innerHTML = showCompanyDetailPage(cvr);
+        loadCompanyDetail(cvr);
         markActive();
         return;
     }
@@ -172,13 +190,120 @@ async function loadLeads() {
         container.querySelectorAll(".lead-canoe").forEach(btn => {
             btn.addEventListener("click", () => {
                 const cvr = btn.dataset.cvr;
-                console.log("Valgt virksomhed med CVR:", cvr);
+                navigateTo(`/leads/${cvr}`);
                 // Her kan du f.eks. kalde navigateTo(`/leads/${cvr}`) eller åbne en detaljevisning
             });
         });
     } catch (error) {
         console.error("Kunne ikke hente leads:", error);
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke indlæse leads.</p>`;
+    }
+}
+
+//Search Function
+async function searchCompanies() {
+    const input = document.getElementById("company-search-input");
+    const container = document.getElementById("leads-body");
+
+    const query = input.value.trim();
+
+    if (!query) {
+        loadLeads();
+        return;
+    }
+
+    container.innerHTML = `
+        <p class="leads-status">Søger...</p>
+    `;
+
+    try {
+        const response = await fetch(
+            `/companies/search?query=${encodeURIComponent(query)}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP-fejl: ${response.status}`);
+        }
+
+        const companies = await response.json();
+
+        if (!companies.length) {
+            container.innerHTML = `
+                <p class="leads-status">Ingen virksomheder fundet.</p>
+            `;
+            return;
+        }
+
+        // Reuse the existing lead rendering logic
+        renderLeads(companies, container);
+
+    } catch (error) {
+        console.error("Search failed:", error);
+
+        container.innerHTML = `
+            <p class="leads-status leads-status--error">
+                Kunne ikke søge efter virksomheder.
+            </p>
+        `;
+    }
+}
+
+//Search button
+
+function setupCompanySearch() {
+    const button = document.getElementById("company-search-button");
+    const input = document.getElementById("company-search-input");
+
+    if (!button || !input) return;
+
+    button.addEventListener("click", searchCompanies);
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            searchCompanies();
+        }
+    });
+}
+
+// Load Company Details
+async function loadCompanyDetail(cvr) {
+    const container = document.getElementById("company-detail");
+
+    try {
+        const response = await fetch(`/companies/${cvr}`);
+
+        if (!response.ok) {
+            const message = await response.text();
+            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
+            return;
+        }
+
+        const company = await response.json();
+
+        const badge = company.advertisingProtected
+            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
+            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+
+        container.innerHTML = `
+            <h1>${company.companyName}</h1>
+            ${badge}
+
+            <dl class="company-info">
+                <dt>CVR</dt>
+                <dd>${company.cvr}</dd>
+
+                <dt>Antal medarbejdere</dt>
+                <dd>${company.employeeCount}</dd>
+
+                <dt>Telefon</dt>
+                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
+
+                <dt>Lead-status</dt>
+                <dd>Kommer senere</dd>
+            </dl>
+        `;
+    } catch (error) {
+        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
 }
 
