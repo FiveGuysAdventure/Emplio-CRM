@@ -31,6 +31,7 @@ public class CompanyDataLoader implements CommandLineRunner {
                 company.setCvr(row.cvrNummer());
                 company.setCompanyName(row.navn());
                 company.setEmployeeCount(Integer.parseInt(row.antalMedarbejdere()));
+                company.setContactPhone(row.telefonnummer());
                 company.setAdvertisingProtected(row.reklamebeskyttet());
                 companyRepo.save(company);
             }
