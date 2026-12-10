@@ -268,6 +268,29 @@ function renderPagination(container) {
     const start = (currentPage - 1) * PAGE_SIZE + 1;
     const end = Math.min(currentPage * PAGE_SIZE, currentLeads.length);
 
+    const pages = [];
+
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, currentPage + 2);
+
+    pages.push(1);
+
+    if (startPage > 2) {
+        pages.push("...");
+    }
+
+    for (let page = Math.max(2, startPage); page <= Math.min(totalPages - 1, endPage); page++) {
+        pages.push(page);
+    }
+
+    if (endPage < totalPages - 1) {
+        pages.push("...");
+    }
+
+    if (totalPages > 1) {
+        pages.push(totalPages);
+    }
+
     const pagination = document.createElement("div");
     pagination.className = "pagination";
 
@@ -285,9 +308,10 @@ function renderPagination(container) {
             >
                 Forrige
             </button>
-
-            ${Array.from({length: totalPages}, (_, i) => {
-        const page = i + 1;
+            
+            ${pages.map(page => {if (page === "...") {
+            return `<span class="pagination-ellipsis">...</span>`;
+        }
 
         return `
                     <button
@@ -298,7 +322,7 @@ function renderPagination(container) {
                     </button>
                 `;
     }).join("")}
-
+    
             <button
                 class="pagination-button"
                 data-page="${currentPage + 1}"
