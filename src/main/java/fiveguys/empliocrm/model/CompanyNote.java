@@ -33,4 +33,13 @@ public class CompanyNote {
         this.note = note;
         this.createdDate = createdDate;
     }
+
+    public Long getId() {
+        return id; }
+
+    public String getNote() {
+        return note; }
+
+    public Date getCreatedDate() {
+        return createdDate; }
 }
