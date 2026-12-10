@@ -1,5 +1,6 @@
 package fiveguys.empliocrm.controller;
 
+import fiveguys.empliocrm.dto.CompanyLeadDto;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.service.CompanyService;
@@ -10,8 +11,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
-@RequestMapping("/api/companies")
+@RequestMapping("companies")
 public class CompanyController {
 
     private final CompanyService companyService;
@@ -20,11 +23,10 @@ public class CompanyController {
         this.companyService = companyService;
     }
   
-      @GetMapping("leads")
+      @GetMapping("/leads")
     public ResponseEntity<List<CompanyLeadDto>> leadList() {
         return ResponseEntity.ok(companyService.showAllLeads());
     }
-}
 
     @GetMapping("/{cvr}")
     public ResponseEntity<?> getCompany(@PathVariable String cvr) {
