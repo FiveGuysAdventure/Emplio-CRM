@@ -35,6 +35,4 @@ public class CompanyServiceTest {
         assertThrows(CompanyNotFoundException.class,
                 () -> companyService.getCompanyByCvr("99999999"));
     }
-
-
- }
+}
