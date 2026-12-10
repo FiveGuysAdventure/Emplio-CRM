@@ -3,6 +3,21 @@ function showAllLeadsPage() {
     return `
         <section class="leads-overview-page">
             <h1>Leads Liste</h1>
+            <div class="panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CVR-enhed</th>
+                            <th>CVR</th>
+                            <th>Virksomhed</th>
+                            <th>Medarbejdere</th>
+                            <th>Telefon</th>
+                            <th>Reklamebeskyttet</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leads-body"></tbody>
+                </table>
+            </div>
         </section>
     `;
 }
@@ -34,7 +49,7 @@ function showCustomerHistoryPage() {
 // ---------- RUTER ----------
 const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
-    "/leads": {side: showAllLeadsPage, needsLogin: false},
+    "/leads": {side: showAllLeadsPage, needsLogin: false, onRender: loadLeads},
     "/active-leads": {side: showActiveLeadsPage, needsLogin: false},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
@@ -94,3 +109,17 @@ window.addEventListener("popstate", handleRoutes);
 
 // Første indlæsning
 handleRoutes();
+
+// Load Leads
+async function loadLeads() {
+    const response = await fetch("/companies/leads");
+    const leads = await response.json();
+
+    document.getElementById("leads-body").innerHTML = leads.map(lead => `
+        <tr>
+            <td>${lead.cvr}</td>
+            <td>${lead.companyName}</td>
+            <td>${lead.employeeCount}</td>
+        </tr>
+    `).join("");
+}

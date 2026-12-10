@@ -9,9 +9,9 @@ public class Company {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "company_id")
-    private Long  id;
+    private Long id;
 
-    @Column(name = "cvr", unique = true, nullable = false)
+    @Column(name = "cvr", unique = true)
     private String cvr;
 
     @Column(name = "company_name")
@@ -23,7 +23,7 @@ public class Company {
     @Column(name = "contact_phone", unique = true)
     private String contactPhone;
 
-    @Column(name = "advertising_protected", nullable = false)
+    @Column(name = "advertising_protected")
     private Boolean advertisingProtected;
 
     public Company() {}
@@ -89,4 +89,5 @@ public class Company {
     public void setAdvertisingProtected(Boolean advertisingProtected) {
         this.advertisingProtected = advertisingProtected;
     }
+
 }
