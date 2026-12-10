@@ -4,19 +4,7 @@ function showAllLeadsPage() {
         <section class="leads-overview-page">
             <h1>Leads Liste</h1>
             <div class="panel">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>CVR-enhed</th>
-                            <th>CVR</th>
-                            <th>Virksomhed</th>
-                            <th>Medarbejdere</th>
-                            <th>Telefon</th>
-                            <th>Reklamebeskyttet</th>
-                        </tr>
-                    </thead>
-                    <tbody id="leads-body"></tbody>
-                </table>
+                <div class="leads-list" id="leads-body" role="list"></div>
             </div>
         </section>
     `;
@@ -112,14 +100,76 @@ handleRoutes();
 
 // Load Leads
 async function loadLeads() {
-    const response = await fetch("/companies/leads");
-    const leads = await response.json();
+    const container = document.getElementById("leads-body");
+    if (!container) return;
 
-    document.getElementById("leads-body").innerHTML = leads.map(lead => `
-        <tr>
-            <td>${lead.cvr}</td>
-            <td>${lead.companyName}</td>
-            <td>${lead.employeeCount}</td>
-        </tr>
-    `).join("");
+    container.innerHTML = `<p class="leads-status">Indlæser virksomheder...</p>`;
+
+    try {
+        const response = await fetch("/companies/leads");
+        if (!response.ok) {
+            throw new Error(`HTTP-fejl: ${response.status}`);
+        }
+
+        const leads = await response.json();
+
+        if (!Array.isArray(leads) || leads.length === 0) {
+            container.innerHTML = `<p class="leads-status">Ingen leads fundet.</p>`;
+            return;
+        }
+
+        container.innerHTML = leads.map(lead => {
+            const isProtected = Boolean(lead.advertisingProtected);
+            const badgeText = isProtected ? "Reklamebeskyttet" : "Ikke reklamebeskyttet";
+            const badgeClass = isProtected ? "badge badge--protected" : "badge badge--open";
+
+            return `
+                <button
+                    type="button"
+                    class="lead-canoe"
+                    data-cvr="${escapeHtml(lead.cvr ?? "")}"
+                    aria-label="Åbn virksomhed: ${escapeHtml(lead.companyName ?? "Ukendt")}"
+                >
+                    <span class="lead-canoe__main">
+                        <strong class="lead-canoe__name">${escapeHtml(lead.companyName ?? "Ukendt virksomhed")}</strong>
+                        <span class="lead-canoe__meta">
+                            <span>CVR: <strong>${escapeHtml(lead.cvr ?? "-")}</strong></span>
+                            ${lead.cvrUnit ? `<span>Enhed: <strong>${escapeHtml(lead.cvrUnit)}</strong></span>` : ""}
+                            ${lead.phone ? `<span>Tlf.: <strong>${escapeHtml(lead.phone)}</strong></span>` : ""}
+                        </span>
+                    </span>
+
+                    <span class="lead-canoe__stats">
+                        <span class="lead-canoe__employees">
+                            <strong>${escapeHtml(lead.employeeCount ?? 0)}</strong> medarbejdere
+                        </span>
+                        <span class="${badgeClass}">${badgeText}</span>
+                    </span>
+
+                    <span class="lead-canoe__chevron" aria-hidden="true">›</span>
+                </button>
+            `;
+        }).join("");
+
+        // Eksempel på klik-håndtering på hver "kano"-knap
+        container.querySelectorAll(".lead-canoe").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const cvr = btn.dataset.cvr;
+                console.log("Valgt virksomhed med CVR:", cvr);
+                // Her kan du f.eks. kalde navigateTo(`/leads/${cvr}`) eller åbne en detaljevisning
+            });
+        });
+    } catch (error) {
+        console.error("Kunne ikke hente leads:", error);
+        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke indlæse leads.</p>`;
+    }
+}
+
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&")
+        .replaceAll("<", "<")
+        .replaceAll(">", ">")
+        .replaceAll('"', "")
+        .replaceAll("'", "'");
 }
