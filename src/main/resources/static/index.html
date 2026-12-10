@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Salgsoverblik</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app">
+    <nav aria-label="Hovednavigation">
+        <div class="brand">Salgsoverblik<small>Fra første kontakt til kunde</small></div>
+        <ul>
+            <li><a href="/leads" data-link style="--c:#3b82c4"><span class="dot"></span>Leads<span class="n" data-count="leads"></span></a></li>
+            <li><a href="/active-leads" data-link style="--c:#e08a1e"><span class="dot"></span>Active Leads<span class="n" data-count="active-leads"></span></a></li>
+            <li><a href="/contact-history" data-link style="--c:#7a5cc7"><span class="dot"></span>Contact History<span class="n" data-count="contact-history"></span></a></li>
+            <li><a href="/customer-history" data-link style="--c:#1f9d73"><span class="dot"></span>Customer History<span class="n" data-count="customer-history"></span></a></li>
+        </ul>
+    </nav>
+
+    <!-- Din SPA renderer den aktuelle liste herind -->
+    <main id="app"></main>
+</div>
+
+<script src="/js/script.js"></script>
+
+</body>
+</html>
