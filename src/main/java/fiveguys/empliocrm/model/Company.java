@@ -1,6 +1,5 @@
 package fiveguys.empliocrm.model;
 
-
 import jakarta.persistence.*;
 
 @Entity
