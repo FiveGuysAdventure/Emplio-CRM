@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 public class CompanyServiceTest {
 
     CompanyRepo companyRepo = mock(CompanyRepo.class);
-    CompanyService companyService = new CompanyService(mock(LeadListRepo.class), companyRepo);
+    CompanyService companyService = new CompanyService(companyRepo);
 
     @Test
     void findsCompany() {
