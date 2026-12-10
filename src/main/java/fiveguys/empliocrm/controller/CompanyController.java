@@ -22,7 +22,7 @@ public class CompanyController {
     public CompanyController(CompanyService companyService) {
         this.companyService = companyService;
     }
-  
+
     @GetMapping("/leads")
     public ResponseEntity<List<CompanyLeadDto>> leadList() {
         return ResponseEntity.ok(companyService.showAllLeads());

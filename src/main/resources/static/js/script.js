@@ -34,6 +34,15 @@ function showCustomerHistoryPage() {
     `;
 }
 
+function showCompanyDetailPage(cvr) {
+    return `
+        <section class="company-detail-page">
+            <a href="/leads" data-link>← Tilbage til leads</a>
+            <h1>Selskab ${cvr}</h1>
+        </section>
+    `;
+}
+
 // ---------- RUTER ----------
 const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
@@ -48,6 +57,14 @@ const DEFAULT_ROUTE = "/leads";
 // ---------- ROUTE HANDLING ----------
 function handleRoutes() {
     const path = location.pathname.replace(/\/$/, "") || "/";
+
+    // Detaljeside: /leads/{cvr}
+    if (path.startsWith("/leads/")) {
+        const cvr = path.split("/")[2];
+        document.getElementById("app").innerHTML = showCompanyDetailPage(cvr);
+        markActive();
+        return;
+    }
 
     // Ukendt sti (fx "/"): send til standardsiden
     if (!routes[path]) {
