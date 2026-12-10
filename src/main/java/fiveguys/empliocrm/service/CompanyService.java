@@ -1,6 +1,7 @@
 package fiveguys.empliocrm.service;
 
 import fiveguys.empliocrm.dto.CompanyLeadDto;
+import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
@@ -34,11 +35,16 @@ public class CompanyService {
     }
 
     public List<CompanyLeadDto> showAllLeads() {
-        return companyRepo.findAll()
-                .stream()
-                .filter(c -> !c.getAdvertisingProtected())
-                .map(this::leadDto)
-                .toList();
+       List<CompanyLeadDto> leads = companyRepo.findAll()
+               .stream()
+               .filter(c -> !c.getAdvertisingProtected())
+               .map(this::leadDto)
+               .toList();
+
+       if (leads.isEmpty()) {
+           throw new NoLeadsFoundException("Ingen virksomheder fundet");
+       }
+       return leads;
     }
 
 
