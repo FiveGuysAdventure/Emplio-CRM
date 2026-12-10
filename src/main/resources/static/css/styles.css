@@ -319,3 +319,65 @@ main {
         display: none;
     }
 }
+.company-search {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+    height: 64px;
+    padding: 6px 7px 6px 22px;
+    background: #2f3941;
+    border-radius: 999px;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.company-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-size: 15px;
+}
+
+.company-search input::placeholder {
+    color: #aeb8bf;
+}
+
+.company-search input:focus {
+    box-shadow: none;
+}
+
+.company-search button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #2f3941;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.company-search button:hover {
+    background: #e8edf0;
+    transform: scale(1.05);
+}
+
+.company-search button:active {
+    transform: scale(0.96);
+}
+
+.company-search button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}

@@ -12,10 +12,23 @@ function showAllLeadsPage() {
                         id="company-search-input"   
                         placeholder="Søg efter virksomhed eller CVR..."
                     >
-
-                    <button id="company-search-button">
-                        Søg
-                    </button>
+                    <button id="company-search-button" aria-label="Søg">
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+    </svg>
+</button>
+                    
                 </div>
 
                 <div class="leads-list" id="leads-body" role="list"></div>
@@ -63,7 +76,12 @@ function showCompanyDetailPage(cvr) {
 // ---------- RUTER ----------
 const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
-    "/leads": {side: showAllLeadsPage, needsLogin: false, onRender: ()=> {loadLeads(); setupCompanySearch();}},
+    "/leads": {
+        side: showAllLeadsPage, needsLogin: false, onRender: () => {
+            loadLeads();
+            setupCompanySearch();
+        }
+    },
     "/active-leads": {side: showActiveLeadsPage, needsLogin: false},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
