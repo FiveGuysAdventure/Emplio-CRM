@@ -37,8 +37,10 @@ function showCustomerHistoryPage() {
 function showCompanyDetailPage(cvr) {
     return `
         <section class="company-detail-page">
-            <a href="/leads" data-link>← Tilbage til leads</a>
-            <h1>Selskab ${cvr}</h1>
+            <a href="/leads" data-link class="back-link">← Tilbage til leads</a>
+            <div id="company-detail">
+                <p class="leads-status">Henter selskab...</p>
+            </div>
         </section>
     `;
 }
@@ -62,6 +64,7 @@ function handleRoutes() {
     if (path.startsWith("/leads/")) {
         const cvr = path.split("/")[2];
         document.getElementById("app").innerHTML = showCompanyDetailPage(cvr);
+        loadCompanyDetail(cvr);
         markActive();
         return;
     }
@@ -172,13 +175,55 @@ async function loadLeads() {
         container.querySelectorAll(".lead-canoe").forEach(btn => {
             btn.addEventListener("click", () => {
                 const cvr = btn.dataset.cvr;
-                console.log("Valgt virksomhed med CVR:", cvr);
+                navigateTo(`/leads/${cvr}`);
                 // Her kan du f.eks. kalde navigateTo(`/leads/${cvr}`) eller åbne en detaljevisning
             });
         });
     } catch (error) {
         console.error("Kunne ikke hente leads:", error);
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke indlæse leads.</p>`;
+    }
+}
+
+// Load Company Details
+async function loadCompanyDetail(cvr) {
+    const container = document.getElementById("company-detail");
+
+    try {
+        const response = await fetch(`/companies/${cvr}`);
+
+        if (!response.ok) {
+            const message = await response.text();
+            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
+            return;
+        }
+
+        const company = await response.json();
+
+        const badge = company.advertisingProtected
+            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
+            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+
+        container.innerHTML = `
+            <h1>${company.companyName}</h1>
+            ${badge}
+
+            <dl class="company-info">
+                <dt>CVR</dt>
+                <dd>${company.cvr}</dd>
+
+                <dt>Antal medarbejdere</dt>
+                <dd>${company.employeeCount}</dd>
+
+                <dt>Telefon</dt>
+                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
+
+                <dt>Lead-status</dt>
+                <dd>Kommer senere</dd>
+            </dl>
+        `;
+    } catch (error) {
+        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
 }
 
