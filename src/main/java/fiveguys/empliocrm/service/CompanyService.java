@@ -2,8 +2,8 @@ package fiveguys.empliocrm.service;
 
 import fiveguys.empliocrm.dto.CompanyLeadDto;
 import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
+import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
-import fiveguys.empliocrm.model.lists.LeadList;
 import fiveguys.empliocrm.repository.CompanyRepo;
 import fiveguys.empliocrm.repository.LeadListRepo;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,8 +48,8 @@ public class CompanyService {
     }
 
 
-
-
-
-
+    public Company getCompanyByCvr(String cvr) {
+        return companyRepo.findByCvr(cvr)
+                .orElseThrow(() -> new CompanyNotFoundException(cvr));
+    }
 }
