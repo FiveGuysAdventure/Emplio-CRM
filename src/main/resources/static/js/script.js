@@ -1,4 +1,10 @@
 // ---------- SIDER ----------
+let currentLeads = [];
+let currentPage = 1;
+
+const PAGE_SIZE = 20;
+
+
 function showAllLeadsPage() {
     return `
         <section class="leads-overview-page">
@@ -160,6 +166,7 @@ async function loadLeads() {
 
     try {
         const response = await fetch("/companies/leads");
+
         if (!response.ok) {
             throw new Error(`HTTP-fejl: ${response.status}`);
         }
@@ -167,60 +174,40 @@ async function loadLeads() {
         const leads = await response.json();
 
         if (!Array.isArray(leads) || leads.length === 0) {
+            currentLeads = [];
+            currentPage = 1;
             container.innerHTML = `<p class="leads-status">Ingen leads fundet.</p>`;
             return;
         }
 
-        container.innerHTML = leads.map(lead => {
-            const isProtected = Boolean(lead.advertisingProtected);
-            const badgeText = isProtected ? "Reklamebeskyttet" : "Ikke reklamebeskyttet";
-            const badgeClass = isProtected ? "badge badge--protected" : "badge badge--open";
+        renderLeads(leads, container);
 
-            return `
-                <button
-                    type="button"
-                    class="lead-canoe"
-                    data-cvr="${escapeHtml(lead.cvr ?? "")}"
-                    aria-label="Åbn virksomhed: ${escapeHtml(lead.companyName ?? "Ukendt")}"
-                >
-                    <span class="lead-canoe__main">
-                        <strong class="lead-canoe__name">${escapeHtml(lead.companyName ?? "Ukendt virksomhed")}</strong>
-                        <span class="lead-canoe__meta">
-                            <span>CVR: <strong>${escapeHtml(lead.cvr ?? "-")}</strong></span>
-                            ${lead.cvrUnit ? `<span>Enhed: <strong>${escapeHtml(lead.cvrUnit)}</strong></span>` : ""}
-                            ${lead.phone ? `<span>Tlf.: <strong>${escapeHtml(lead.phone)}</strong></span>` : ""}
-                        </span>
-                    </span>
-
-                    <span class="lead-canoe__stats">
-                        <span class="lead-canoe__employees">
-                            <strong>${escapeHtml(lead.employeeCount ?? 0)}</strong> medarbejdere
-                        </span>
-                        <span class="${badgeClass}">${badgeText}</span>
-                    </span>
-
-                    <span class="lead-canoe__chevron" aria-hidden="true">›</span>
-                </button>
-            `;
-        }).join("");
-
-        // Eksempel på klik-håndtering på hver "kano"-knap
-        container.querySelectorAll(".lead-canoe").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const cvr = btn.dataset.cvr;
-                navigateTo(`/leads/${cvr}`);
-                // Her kan du f.eks. kalde navigateTo(`/leads/${cvr}`) eller åbne en detaljevisning
-            });
-        });
     } catch (error) {
         console.error("Kunne ikke hente leads:", error);
-        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke indlæse leads.</p>`;
+        container.innerHTML = `
+            <p class="leads-status leads-status--error">
+                Kunne ikke indlæse leads.
+            </p>`;
     }
 }
 
-function renderLeads(leads, container) {
 
-    container.innerHTML = leads.map(lead => {
+function renderLeads(leads, container) {
+    currentLeads = leads;
+    currentPage = 1;
+
+    displayCurrentPage(container);
+}
+
+function displayCurrentPage(container) {
+
+    // Calculate which companies belong on this page
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const endIndex = startIndex + PAGE_SIZE;
+
+    const visibleLeads = currentLeads.slice(startIndex, endIndex);
+
+    container.innerHTML = visibleLeads.map(lead => {
         const isProtected = Boolean(lead.advertisingProtected);
         const badgeText = isProtected
             ? "Reklamebeskyttet"
@@ -266,8 +253,76 @@ function renderLeads(leads, container) {
             navigateTo(`/leads/${cvr}`);
         });
     });
+    // Add pagination controls
+    renderPagination(container);
+
 }
 
+function renderPagination(container) {
+
+    const totalPages = Math.ceil(currentLeads.length / PAGE_SIZE);
+
+    // No pagination needed if everything fits on one page
+    if (totalPages <= 1) return;
+
+    const start = (currentPage - 1) * PAGE_SIZE + 1;
+    const end = Math.min(currentPage * PAGE_SIZE, currentLeads.length);
+
+    const pagination = document.createElement("div");
+    pagination.className = "pagination";
+
+    pagination.innerHTML = `
+        <span class="pagination-info">
+            Viser ${start}–${end} af ${currentLeads.length} virksomheder
+        </span>
+
+        <div class="pagination-controls">
+
+            <button
+                class="pagination-button"
+                data-page="${currentPage - 1}"
+                ${currentPage === 1 ? "disabled" : ""}
+            >
+                Forrige
+            </button>
+
+            ${Array.from({length: totalPages}, (_, i) => {
+        const page = i + 1;
+
+        return `
+                    <button
+                        class="pagination-button ${page === currentPage ? "active" : ""}"
+                        data-page="${page}"
+                    >
+                        ${page}
+                    </button>
+                `;
+    }).join("")}
+
+            <button
+                class="pagination-button"
+                data-page="${currentPage + 1}"
+                ${currentPage === totalPages ? "disabled" : ""}
+            >
+                Næste
+            </button>
+
+        </div>
+    `;
+
+    container.appendChild(pagination);
+
+    // Attach pagination events
+    pagination.querySelectorAll("[data-page]").forEach(button => {
+        button.addEventListener("click", () => {
+
+            currentPage = Number(button.dataset.page);
+
+            displayCurrentPage(container);
+
+        });
+    });
+}
 
 //Search Function
 async function searchCompanies() {
