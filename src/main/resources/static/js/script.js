@@ -35,14 +35,27 @@ function showCustomerHistoryPage() {
 }
 
 function showCompanyDetailPage(cvr) {
-    return `
+    return  `
         <section class="company-detail-page">
-            <a href="/leads" data-link class="back-link">← Tilbage til leads</a>
+            <div class="breadcrumb">
+                <a href="/leads" data-link>Leads</a> ›
+                <span id="breadcrumb-name">${cvr}</span>
+            </div>
             <div id="company-detail">
                 <p class="leads-status">Henter selskab...</p>
             </div>
         </section>
     `;
+}
+
+function getInitials(name) {
+    return name
+        .split(" ")
+        .filter(word => word.length > 0)
+        .slice(0, 2)
+        .map(word => word[0])
+        .join("")
+        .toUpperCase();
 }
 
 // ---------- RUTER ----------
@@ -200,27 +213,42 @@ async function loadCompanyDetail(cvr) {
 
         const company = await response.json();
 
+        document.getElementById("breadcrumb-name").textContent = company.companyName;
+
         const badge = company.advertisingProtected
             ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
             : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
 
+        const callButton = company.contactPhone
+            ? `<a class="detail-btn" href="tel:${company.contactPhone}">Ring op</a>`
+            : "";
+
+        const phone = company.contactPhone
+            ? `<a href="tel:${company.contactPhone}">${formatPhone(company.contactPhone)}</a>`
+            : `<span class="muted">Ikke oplyst</span>`;
+
         container.innerHTML = `
-            <h1>${company.companyName}</h1>
-            ${badge}
+            <header class="detail-hero">
+                <div class="detail-hero__avatar">${getInitials(company.companyName)}</div>
+                <div class="detail-hero__info">
+                    <h1 class="detail-hero__name">${company.companyName}</h1>
+                    <p class="detail-hero__meta">CVR ${company.cvr} · ${company.employeeCount} medarbejdere</p>
+                </div>
+                <div class="detail-hero__actions">
+                    ${badge}
+                    ${callButton}
+                </div>
+            </header>
 
-            <dl class="company-info">
-                <dt>CVR</dt>
-                <dd>${company.cvr}</dd>
-
-                <dt>Antal medarbejdere</dt>
-                <dd>${company.employeeCount}</dd>
-
-                <dt>Telefon</dt>
-                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
-
-                <dt>Lead-status</dt>
-                <dd>Kommer senere</dd>
-            </dl>
+            <section class="detail-card">
+                <h2>Virksomhedsoplysninger</h2>
+                <dl class="detail-list">
+                    <div><dt>CVR</dt><dd>${company.cvr}</dd></div>
+                    <div><dt>Medarbejdere</dt><dd>${company.employeeCount}</dd></div>
+                    <div><dt>Telefon</dt><dd>${phone}</dd></div>
+                    <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
+                </dl>
+            </section>
         `;
     } catch (error) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
