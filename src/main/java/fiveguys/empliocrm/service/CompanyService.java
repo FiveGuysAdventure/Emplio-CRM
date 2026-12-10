@@ -1,6 +1,6 @@
 package fiveguys.empliocrm.service;
 
-import fiveguys.empliocrm.exception.CompanyNotFoundException;
+import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
 import org.springframework.stereotype.Service;

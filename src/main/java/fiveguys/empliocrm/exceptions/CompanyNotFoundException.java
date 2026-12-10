@@ -1,4 +1,4 @@
-package fiveguys.empliocrm.exception;
+package fiveguys.empliocrm.exceptions;
 
 public class CompanyNotFoundException extends RuntimeException {
 
