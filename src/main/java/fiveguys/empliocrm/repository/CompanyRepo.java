@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface CompanyRepo extends JpaRepository<Company, Long> {
 
     Optional<Company> findByCvr(String cvr);
+
 }

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("companies")
+@RequestMapping("/companies")
 public class CompanyController {
 
     private final CompanyService companyService;
@@ -23,7 +23,7 @@ public class CompanyController {
         this.companyService = companyService;
     }
   
-      @GetMapping("/leads")
+    @GetMapping("/leads")
     public ResponseEntity<List<CompanyLeadDto>> leadList() {
         return ResponseEntity.ok(companyService.showAllLeads());
     }

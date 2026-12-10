@@ -5,7 +5,6 @@ import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
-import fiveguys.empliocrm.repository.LeadListRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,14 +14,9 @@ import java.util.List;
 public class CompanyService {
 
     @Autowired
-    private final LeadListRepo leadListRepo;
-
-    @Autowired
     private final CompanyRepo companyRepo;
 
-
-    public CompanyService(LeadListRepo leadListRep, CompanyRepo companyRepo) {
-        this.leadListRepo = leadListRep;
+    public CompanyService(CompanyRepo companyRepo) {
         this.companyRepo = companyRepo;
     }
 
@@ -37,7 +31,7 @@ public class CompanyService {
     public List<CompanyLeadDto> showAllLeads() {
        List<CompanyLeadDto> leads = companyRepo.findAll()
                .stream()
-               .filter(c -> !c.getAdvertisingProtected())
+               .filter(company -> !Boolean.TRUE.equals(company.getAdvertisingProtected()))
                .map(this::leadDto)
                .toList();
 
@@ -46,7 +40,6 @@ public class CompanyService {
        }
        return leads;
     }
-
 
     public Company getCompanyByCvr(String cvr) {
         return companyRepo.findByCvr(cvr)
