@@ -314,6 +314,13 @@ function setupCompanySearch() {
             searchCompanies();
         }
     });
+
+    //Resets back to all leads after clearing input in search
+    input.addEventListener("search", () => {
+        if (!input.value.trim()) {
+            loadLeads();
+        }
+    });
 }
 
 // Load Company Details
