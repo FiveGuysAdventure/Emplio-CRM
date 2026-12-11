@@ -7,6 +7,8 @@ import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import fiveguys.empliocrm.model.CompanyStatus;
+
 
 import java.util.List;
 
