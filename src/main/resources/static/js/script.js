@@ -1,7 +1,8 @@
 // ---------- SIDER ----------
 let currentLeads = [];
 let currentPage = 1;
-
+let originalLeads = [];
+let sortDirection = null; // null = standard, "asc" eller "desc"
 const PAGE_SIZE = 20;
 
 
@@ -12,29 +13,37 @@ function showAllLeadsPage() {
 
             <div class="panel">
 
-                <div class="company-search">
-                    <input
-                        type="search"
-                        id="company-search-input"   
-                        placeholder="Søg efter virksomhed eller CVR..."
-                    >
-                    <button id="company-search-button" aria-label="Søg">
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-    >
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-4-4"></path>
-    </svg>
-</button>
-                    
+                <div class="leads-toolbar">
+
+                    <div class="company-search">
+                        <input
+                            type="search"
+                            id="company-search-input"
+                            placeholder="Søg efter virksomhed eller CVR..."
+                        >
+
+                        <button id="company-search-button" aria-label="Søg">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="22"
+                                height="22"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <path d="m20 20-4-4"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button type="button" id="sort-employees-button" class="sort-button">
+                        Medarbejdere ↕
+                    </button>
+
                 </div>
 
                 <div class="leads-list" id="leads-body" role="list"></div>
@@ -43,7 +52,6 @@ function showAllLeadsPage() {
         </section>
     `;
 }
-
 function showActiveLeadsPage() {
     return `
         <section class="active-leads-page">
@@ -204,12 +212,48 @@ async function loadLeads() {
     }
 }
 
-
 function renderLeads(leads, container) {
-    currentLeads = leads;
+    originalLeads = leads;
+    currentLeads = sortLeads(leads);
     currentPage = 1;
 
     displayCurrentPage(container);
+}
+
+function sortLeads(leads) {
+    if (!sortDirection) return leads;
+
+    const factor = sortDirection === "asc" ? 1 : -1;
+    // [...leads] så originalen ikke muteres
+    return [...leads].sort((a, b) =>
+        ((a.employeeCount ?? 0) - (b.employeeCount ?? 0)) * factor
+    );
+}
+
+function toggleSort() {
+    const container = document.getElementById("leads-body");
+    const button = document.getElementById("sort-employees-button");
+
+    if (sortDirection === null) sortDirection = "asc";
+    else if (sortDirection === "asc") sortDirection = "desc";
+    else sortDirection = null;
+
+    updateSortButton(button);
+
+    // Gensorter de leads, der allerede vises (virker også på søgeresultater)
+    currentLeads = sortLeads(originalLeads);
+    currentPage = 1;
+    displayCurrentPage(container);
+}
+
+function updateSortButton(button) {
+    const labels = {
+        asc: "Medarbejdere ↑",
+        desc: "Medarbejdere ↓",
+        null: "Medarbejdere ↕"
+    };
+    button.textContent = labels[sortDirection];
+    button.classList.toggle("active", sortDirection !== null);
 }
 
 function displayCurrentPage(container) {
@@ -432,6 +476,12 @@ function setupCompanySearch() {
             loadLeads();
         }
     });
+
+    const sortButton = document.getElementById("sort-employees-button");
+    if (sortButton) {
+        updateSortButton(sortButton);
+        sortButton.addEventListener("click", toggleSort);
+    }
 }
 
 // Load Company Details

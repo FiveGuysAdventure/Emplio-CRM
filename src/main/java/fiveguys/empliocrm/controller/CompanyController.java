@@ -7,7 +7,6 @@ import fiveguys.empliocrm.service.CompanyService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
@@ -36,7 +35,7 @@ public class CompanyController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<CompanyLeadDto>> searchCompanies(@RequestParam String query){
+    public ResponseEntity<List<CompanyLeadDto>> searchCompanies(@RequestParam String query) {
         return ResponseEntity.ok(companyService.searchCompanies(query));
     }
 }
