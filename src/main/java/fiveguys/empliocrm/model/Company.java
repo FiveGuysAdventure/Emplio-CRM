@@ -22,6 +22,12 @@ public class Company {
     @Column(name = "advertising_protected")
     private Boolean advertisingProtected;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+
+   //Add ENUM to Constructor
+    private CompanyStatus status = CompanyStatus.LEADLIST;
+
     public Company() {}
 
     public Company(
@@ -76,5 +82,11 @@ public class Company {
     public void setAdvertisingProtected(Boolean advertisingProtected) {
         this.advertisingProtected = advertisingProtected;
     }
+    public CompanyStatus getStatus() {
+        return status;
+    }
 
+    public void setStatus(CompanyStatus status) {
+        this.status = status;
+    }
 }
