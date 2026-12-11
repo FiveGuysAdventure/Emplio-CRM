@@ -303,55 +303,47 @@ main {
     color: #c62828;
 }
 
-@media (max-width: 720px) {
-    .lead-canoe {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 14px;
-        padding: 16px 18px;
-    }
-
-    .lead-canoe__stats {
-        width: 100%;
-        justify-content: space-between;
-    }
-
-    .lead-canoe__chevron {
-        display: none;
-    }
-
-    .back-link {
-        display: inline-block;
-        margin-bottom: 16px;
-        color: var(--muted);
-        text-decoration: none;
-    }
-
-    .back-link:hover {
-        color: var(--accent);
-    }
-
-    .company-info {
-        display: grid;
-        grid-template-columns: 200px 1fr;
-        gap: 12px 24px;
-        max-width: 720px;
-        margin: 20px 0 0;
-        padding: 24px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-    }
-
-    .company-info dt {
-        color: var(--muted);
-    }
-
-    .company-info dd {
-        margin: 0;
-        font-weight: 500;
-    }
+/* ---------- DETALJESIDE (gælder nu på alle skærme) ---------- */
+.back-link {
+    display: inline-block;
+    margin-bottom: 16px;
+    color: var(--muted);
+    text-decoration: none;
 }
+
+.back-link:hover {
+    color: var(--accent);
+}
+
+.company-info {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 12px 24px;
+    max-width: 720px;
+    margin: 20px 0 0;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.company-info dt {
+    color: var(--muted);
+}
+
+.company-info dd {
+    margin: 0;
+    font-weight: 500;
+}
+
+/* ---------- TOOLBAR: SØGEBAR + SORTERING ---------- */
+.leads-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
 .company-search {
     display: flex;
     align-items: center;
