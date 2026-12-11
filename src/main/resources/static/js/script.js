@@ -540,17 +540,103 @@ async function loadCompanyDetail(cvr) {
                     <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
                 </dl>
             </section>
+
+            <section class="detail-card">
+                <h2>Noter</h2>
+                <form id="note-form" class="note-form">
+                    <textarea id="note-text" maxlength="2000" placeholder="Skriv en note om samtalen..."></textarea>
+                    <div class="note-form__footer">
+                        <span id="note-error" class="note-error"></span>
+                        <button type="submit" class="detail-btn">Gem note</button>
+                    </div>
+                </form>
+                <div id="notes-list" class="notes-list">
+                    <p class="muted">Henter noter...</p>
+                </div>
+            </section>
         `;
+
+        loadNotes(company.cvr);
+        setupNoteForm(company.cvr);
     } catch (error) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
 }
 
+// ---------- NOTER ----------
+function formatDate(isoString) {
+    return new Date(isoString).toLocaleString("da-DK", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+async function loadNotes(cvr) {
+    const list = document.getElementById("notes-list");
+
+    try {
+        const response = await fetch(`/companies/${cvr}/notes`);
+
+        if (!response.ok) {
+            list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
+            return;
+        }
+
+        const notes = await response.json();
+
+        if (notes.length === 0) {
+            list.innerHTML = `<p class="muted">Ingen noter endnu.</p>`;
+            return;
+        }
+
+        list.innerHTML = notes.map(note => `
+            <article class="note">
+                <time class="note__date">${formatDate(note.createdDate)}</time>
+                <p class="note__text">${escapeHtml(note.note)}</p>
+            </article>
+        `).join("");
+    } catch (error) {
+        list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
+    }
+}
+
+function setupNoteForm(cvr) {
+    const form = document.getElementById("note-form");
+    const textarea = document.getElementById("note-text");
+    const error = document.getElementById("note-error");
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        error.textContent = "";
+
+        const text = textarea.value.trim();
+        if (!text) {
+            error.textContent = "Skriv en note først.";
+            return;
+        }
+
+        try {
+            const response = await fetch(`/companies/${cvr}/notes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ note: text })
+            });
+
+            if (!response.ok) {
+                error.textContent = await response.text();
+                return;
+            }
+
+            textarea.value = "";
+            loadNotes(cvr);
+        } catch (err) {
+            error.textContent = "Kunne ikke gemme noten. Prøv igen.";
+        }
+    });
+}
+
 function escapeHtml(value) {
-    return String(value)
-        .replaceAll("&", "&")
-        .replaceAll("<", "<")
-        .replaceAll(">", ">")
-        .replaceAll('"', "")
-        .replaceAll("'", "'");
+    const div = document.createElement("div");
+    div.textContent = String(value);
+    return div.innerHTML;
 }
