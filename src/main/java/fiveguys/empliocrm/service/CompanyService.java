@@ -13,7 +13,6 @@ import java.util.List;
 @Service
 public class CompanyService {
 
-    @Autowired
     private final CompanyRepo companyRepo;
 
     public CompanyService(CompanyRepo companyRepo) {
@@ -44,5 +43,23 @@ public class CompanyService {
     public Company getCompanyByCvr(String cvr) {
         return companyRepo.findByCvr(cvr)
                 .orElseThrow(() -> new CompanyNotFoundException(cvr));
+    }
+
+    public List<CompanyLeadDto> searchCompanies(String query){
+        if(query == null || query.isBlank()){
+            throw new IllegalArgumentException("Søgefeltet må desværre ikke være tomt");
+        }
+        List<CompanyLeadDto> results = companyRepo
+                .findByCompanyNameContainingIgnoreCaseOrCvrContaining(query, query)
+                .stream()
+                .filter(company -> !Boolean.TRUE.equals(company.getAdvertisingProtected()))
+                .map(this::leadDto)
+                .toList();
+
+        if(results.isEmpty()){
+            throw new NoLeadsFoundException("Ingen virksomheder fundet");
+        }
+
+        return results;
     }
 }
