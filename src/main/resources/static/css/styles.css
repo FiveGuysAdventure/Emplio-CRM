@@ -319,38 +319,173 @@ main {
         display: none;
     }
 
-    .back-link {
-        display: inline-block;
+}
+
+
+    /* ---------- DETALJESIDE ---------- */
+    .company-detail-page {
+        max-width: 960px;
+        --detail-card: #f7f9fb;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .company-detail-page {
+            --detail-card: var(--surface);
+        }
+    }
+
+    .breadcrumb {
         margin-bottom: 16px;
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+    .breadcrumb a {
         color: var(--muted);
         text-decoration: none;
     }
 
-    .back-link:hover {
+    .breadcrumb a:hover {
         color: var(--accent);
     }
 
-    .company-info {
-        display: grid;
-        grid-template-columns: 200px 1fr;
-        gap: 12px 24px;
-        max-width: 720px;
-        margin: 20px 0 0;
-        padding: 24px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 12px;
+    .breadcrumb span {
+        color: var(--ink);
     }
 
-    .company-info dt {
+    .detail-hero {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 24px 28px;
+        background: var(--nav);
+        color: var(--nav-ink);
+        border-radius: 16px;
+    }
+
+    .detail-hero__avatar {
+        width: 56px;
+        height: 56px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: rgba(59, 130, 196, 0.22);
+        color: #7cc0ff;
+        font: 700 20px "Bricolage Grotesque", Georgia, serif;
+    }
+
+    .detail-hero__info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .detail-hero__name {
+        margin: 0;
+        font: 700 26px/1.15 "Bricolage Grotesque", Georgia, serif;
+    }
+
+    .detail-hero__meta {
+        margin: 6px 0 0;
+        color: var(--nav-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .detail-hero__actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: none;
+    }
+
+    .detail-hero .badge--open {
+        background: rgba(59, 130, 196, 0.22);
+        color: #7cc0ff;
+    }
+
+    .detail-hero .badge--protected {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+    }
+
+    .detail-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .detail-btn:hover {
+        filter: brightness(1.1);
+    }
+
+    .detail-card {
+        margin-top: 12px;
+        padding: 20px 24px;
+        background: var(--detail-card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+    }
+
+    .detail-card h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .detail-list {
+        margin: 0;
+    }
+
+    .detail-list div {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .detail-list div:last-child {
+        border-bottom: none;
+    }
+
+    .detail-list dt {
         color: var(--muted);
     }
 
-    .company-info dd {
+    .detail-list dd {
         margin: 0;
         font-weight: 500;
+        font-variant-numeric: tabular-nums;
     }
-}
+
+    .detail-list a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    .muted {
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    @media (max-width: 720px) {
+        .detail-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+
+
+
+
+
 .company-search {
     display: flex;
     align-items: center;
