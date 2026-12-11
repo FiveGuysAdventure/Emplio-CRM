@@ -30,6 +30,8 @@ public class CompanyService {
     public List<CompanyLeadDto> showAllLeads() {
        List<CompanyLeadDto> leads = companyRepo.findAll()
                .stream()
+               .filter(company ->
+                       company.getStatus() == CompanyStatus.LEADLIST)
                .filter(company -> !Boolean.TRUE.equals(company.getAdvertisingProtected()))
                .map(this::leadDto)
                .toList();
@@ -52,6 +54,8 @@ public class CompanyService {
         List<CompanyLeadDto> results = companyRepo
                 .findByCompanyNameContainingIgnoreCaseOrCvrContaining(query, query)
                 .stream()
+                .filter(company ->
+                        company.getStatus() == CompanyStatus.LEADLIST)
                 .filter(company -> !Boolean.TRUE.equals(company.getAdvertisingProtected()))
                 .map(this::leadDto)
                 .toList();
