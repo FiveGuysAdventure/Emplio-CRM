@@ -100,6 +100,11 @@ function getInitials(name) {
         .toUpperCase();
 }
 
+function formatPhone(phone) {
+    // "33230379" -> "33 23 03 79"
+    return phone.replace(/(\d{2})(?=\d)/g, "$1 ");
+}
+
 // ---------- RUTER ----------
 const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
