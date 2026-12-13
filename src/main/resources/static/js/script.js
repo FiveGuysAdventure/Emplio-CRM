@@ -60,6 +60,7 @@ function showContactHistoryPage() {
     return `
         <section class="contact-history-page">
             <h1>Contact History</h1>
+            <ul id="contact-history-list"></ul>
         </section>
     `;
 }
@@ -94,6 +95,7 @@ const routes = {
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
     "/follow-ups": {side: showFollowUpsPage, needsLogin: false, onRender: loadOpenFollowUps},
+    "/contact-history": {side: showContactHistoryPage, needsLogin: false, onRender: loadContactHistory},
 };
 
 const DEFAULT_ROUTE = "/leads";
@@ -924,6 +926,29 @@ function addNotInterestedToCompanyDetail(company, container) {
     heading.before(row);
     row.append(heading, button);
     row.after(message);
+}
+async function loadContactHistory() {
+    const list = document.getElementById("contact-history-list");
+    list.textContent = "Indlæser kontakthistorik...";
+
+    try {
+        const response = await fetch("/companies/contact-history");
+        if (!response.ok) throw new Error();
+
+        const companies = await response.json();
+
+        list.innerHTML = companies.length === 0
+            ? "<li>Ingen virksomheder markeret som ikke interesseret.</li>"
+            : companies.map(company => `
+                <li>
+                    <a href="/leads/${encodeURIComponent(company.cvr)}" data-link>
+                        ${escapeHtml(company.companyName)}
+                    </a>
+                </li>
+            `).join("");
+    } catch {
+        list.innerHTML = "<li>Kunne ikke hente kontakthistorikken.</li>";
+    }
 }
 
 function escapeHtml(value) {
