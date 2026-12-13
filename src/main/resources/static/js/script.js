@@ -92,6 +92,7 @@ const routes = {
     "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: loadActiveLeads},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
+    "/follow-ups": {side: showFollowUpsPage, needsLogin: false, onRender: loadOpenFollowUps},
 };
 
 const DEFAULT_ROUTE = "/leads";
@@ -509,7 +510,10 @@ async function loadCompanyDetail(cvr) {
         setupLeadActivation(cvr, companyUrl, container);
 
         if (company.status === "ONGOING_LEAD") {
-            await setupCompanyNotes(`${companyUrl}/notes`, container);
+            await Promise.all([
+                setupCompanyNotes(`${companyUrl}/notes`, container),
+                setupCompanyFollowUps(`${companyUrl}/follow-ups`, container)
+            ]);
         }
     } catch (error) {
         container.innerHTML = `
@@ -607,6 +611,22 @@ function companyDetailHtml(company) {
                 </form>
                 <p id="company-note-message" role="status"></p>
                 <ul id="company-notes-list"></ul>
+                <section id="company-follow-ups">
+    <h2>Opfølgninger</h2>
+
+    <form>
+        <label for="follow-up-date">Dato</label>
+        <input id="follow-up-date" type="date" name="date" required>
+
+        <label for="follow-up-time">Tid (valgfri)</label>
+        <input id="follow-up-time" type="time" name="time">
+
+        <button type="submit" disabled>Gem opfølgning</button>
+    </form>
+
+    <p class="follow-up-message" role="status"></p>
+    <ul class="follow-up-list"></ul>
+</section>
             </section>
         ` : ""}
     `;
@@ -710,6 +730,118 @@ async function loadCompanyNotes(notesUrl, list) {
             }).join("");
     } catch {
         list.innerHTML = "<li>Kunne ikke hente noterne.</li>";
+    }
+}
+
+function showFollowUpsPage() {
+    return `
+        <section id="all-follow-ups" class="panel">
+            <h1>Opfølgninger</h1>
+            <p class="follow-up-message" role="status"></p>
+            <ul class="follow-up-list"></ul>
+        </section>
+    `;
+}
+
+function loadOpenFollowUps() {
+    const section = document.getElementById("all-follow-ups");
+    return loadFollowUpList("/companies/follow-ups", section);
+}
+
+async function setupCompanyFollowUps(url, container) {
+    const section = container.querySelector("#company-follow-ups");
+    const form = section.querySelector("form");
+    const button = form.querySelector('button[type="submit"]');
+    const message = section.querySelector(".follow-up-message");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        button.disabled = true;
+
+        try {
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    date: fields.get("date"),
+                    time: fields.get("time") || null
+                })
+            });
+
+            if (!response.ok) throw new Error();
+
+            form.reset();
+            message.textContent = "Opfølgningen er gemt.";
+            await loadFollowUpList(url, section);
+        } catch {
+            message.textContent = "Kunne ikke gemme opfølgningen.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    await loadFollowUpList(url, section);
+    button.disabled = false;
+}
+
+async function loadFollowUpList(url, section) {
+    const list = section.querySelector(".follow-up-list");
+    const message = section.querySelector(".follow-up-message");
+    const revision = String(Number(list.dataset.revision ?? 0) + 1);
+    list.dataset.revision = revision;
+    list.innerHTML = "<li>Indlæser opfølgninger...</li>";
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error();
+
+        const followUps = await response.json();
+        if (list.dataset.revision !== revision) return;
+
+        list.innerHTML = followUps.length === 0
+            ? "<li>Ingen åbne opfølgninger.</li>"
+            : followUps.map(followUp => {
+                const date = followUp.date.split("-").reverse().join(".");
+                const time = followUp.time ? ` kl. ${followUp.time}` : "";
+
+                return `
+                    <li>
+                        <a href="/leads/${encodeURIComponent(followUp.cvr)}" data-link>
+                            ${escapeHtml(followUp.companyName)}
+                        </a>
+                        <span>${escapeHtml(date + time)}</span>
+                        <button type="button" data-follow-up-id="${escapeHtml(followUp.id)}">
+                            Markér som udført
+                        </button>
+                    </li>
+                `;
+            }).join("");
+
+        list.querySelectorAll("[data-follow-up-id]").forEach(button => {
+            button.addEventListener("click", async () => {
+                button.disabled = true;
+                const id = button.dataset.followUpId;
+
+                try {
+                    const result = await fetch(`/companies/follow-ups/${id}/complete`, {
+                        method: "PUT"
+                    });
+
+                    if (!result.ok) throw new Error();
+
+                    message.textContent = "Opfølgningen er markeret som udført.";
+                    await loadFollowUpList(url, section);
+                } catch {
+                    message.textContent = "Kunne ikke markere opfølgningen som udført.";
+                    button.disabled = false;
+                }
+            });
+        });
+    } catch {
+        if (list.dataset.revision === revision) {
+            list.innerHTML = "<li>Kunne ikke hente opfølgninger.</li>";
+        }
     }
 }
 

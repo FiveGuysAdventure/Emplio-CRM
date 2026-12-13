@@ -10,7 +10,8 @@ public class FrontendController {
             "/leads/{cvr}",
             "/active-leads",
             "/contact-history",
-            "/customer-history"
+            "/customer-history",
+            "/follow-ups",
     })
     public String forward() {
         return "forward:/index.html";
