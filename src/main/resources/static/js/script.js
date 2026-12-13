@@ -89,7 +89,7 @@ const routes = {
         side: showAllLeadsPage, needsLogin: false, onRender: () => {
             loadLeads(); setupCompanySearch();}
     },
-        "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: () => loadLeads("/companies/active-leads")},
+    "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: loadActiveLeads},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
 };
@@ -421,7 +421,7 @@ function setupCompanySearch() {
         }
     });
 }
-
+/*
 // Load Company Details
 async function loadCompanyDetail(cvr) {
     const container = document.getElementById("company-detail");
@@ -463,6 +463,8 @@ async function loadCompanyDetail(cvr) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
 }
+*/
+
 async function loadActiveLeads() {
     const container = document.getElementById("leads-body");
     container.innerHTML = `<p class="leads-status">Indlæser aktive leads...</p>`;
@@ -487,7 +489,38 @@ async function loadActiveLeads() {
         container.innerHTML = `<p class="leads-status">Kunne ikke hente aktive leads.</p>`;
     }
 }
-// Load Company Details
+async function loadCompanyDetail(cvr) {
+    const container = document.getElementById("company-detail");
+    const companyUrl = `/companies/${encodeURIComponent(cvr)}`;
+
+    try {
+        const response = await fetch(companyUrl);
+
+        if (!response.ok) {
+            const message = response.status === 404
+                ? await response.text()
+                : "Kunne ikke hente virksomheden.";
+            throw new Error(message);
+        }
+
+        const company = await response.json();
+        container.innerHTML = companyDetailHtml(company);
+
+        setupLeadActivation(cvr, companyUrl, container);
+
+        if (company.status === "ONGOING_LEAD") {
+            await setupCompanyNotes(`${companyUrl}/notes`, container);
+        }
+    } catch (error) {
+        container.innerHTML = `
+            <p class="leads-status leads-status--error">${escapeHtml(error.message)}</p>
+        `;
+    }
+}
+
+/*
+ Load Company Details
+
 async function loadCompanyDetail(cvr) {
     const container = document.getElementById("company-detail");
 
@@ -526,6 +559,157 @@ async function loadCompanyDetail(cvr) {
         `;
     } catch (error) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
+    }
+}
+*/
+function companyDetailHtml(company) {
+    const statusLabels = {
+        LEADLIST: "På leadlisten",
+        ONGOING_LEAD: "Aktivt lead",
+        NOT_INTERESTING: "Ikke interesseret",
+        CUSTOMER: "Kunde"
+    };
+
+    const badge = company.advertisingProtected
+        ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
+        : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+
+    const canActivate = company.status === "LEADLIST" && !company.advertisingProtected;
+
+    return `
+        <h1>${escapeHtml(company.companyName)}</h1>
+        ${badge}
+
+        <dl class="company-info">
+            <dt>CVR</dt>
+            <dd>${escapeHtml(company.cvr)}</dd>
+            <dt>Antal medarbejdere</dt>
+            <dd>${escapeHtml(company.employeeCount ?? "Ukendt")}</dd>
+            <dt>Telefon</dt>
+            <dd>${escapeHtml(company.contactPhone ?? "Ikke oplyst")}</dd>
+            <dt>Lead-status</dt>
+            <dd>${escapeHtml(statusLabels[company.status] ?? "Ukendt")}</dd>
+        </dl>
+
+        ${canActivate ? `
+            <button type="button" id="activate-lead">Markér som aktivt lead</button>
+            <p id="activation-message" role="status"></p>
+        ` : ""}
+
+        ${company.status === "ONGOING_LEAD" ? `
+            <section class="company-notes">
+                <h2>Noter</h2>
+                <form id="company-note-form">
+                    <label for="company-note-text">Ny note</label>
+                    <textarea id="company-note-text" name="note" rows="4"
+                              maxlength="255" required></textarea>
+                    <button type="submit" disabled>Gem note</button>
+                </form>
+                <p id="company-note-message" role="status"></p>
+                <ul id="company-notes-list"></ul>
+            </section>
+        ` : ""}
+    `;
+}
+function setupLeadActivation(cvr, companyUrl, container) {
+    const button = container.querySelector("#activate-lead");
+    if (!button) return;
+
+    const message = container.querySelector("#activation-message");
+    const failureMessage = "Kunne ikke markere virksomheden som aktivt lead.";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`${companyUrl}/active-lead`, { method: "PUT" });
+
+            if (!response.ok) {
+                message.textContent = response.status === 409
+                    ? await response.text()
+                    : failureMessage;
+                return;
+            }
+
+            if (container.isConnected) await loadCompanyDetail(cvr);
+        } catch {
+            message.textContent = failureMessage;
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+async function setupCompanyNotes(notesUrl, container) {
+    const form = container.querySelector("#company-note-form");
+    const input = form.elements.namedItem("note");
+    const button = form.querySelector('button[type="submit"]');
+    const message = container.querySelector("#company-note-message");
+    const list = container.querySelector("#company-notes-list");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const note = input.value.trim();
+
+        if (!note) {
+            message.textContent = "Noten må ikke være tom.";
+            return;
+        }
+
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(notesUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ note })
+            });
+
+            if (!response.ok) {
+                message.textContent = response.status === 400 || response.status === 409
+                    ? await response.text()
+                    : "Kunne ikke gemme noten. Prøv igen.";
+                return;
+            }
+
+            form.reset();
+            message.textContent = "Noten er gemt.";
+            await loadCompanyNotes(notesUrl, list);
+        } catch {
+            message.textContent = "Kunne ikke gemme noten. Prøv igen.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    await loadCompanyNotes(notesUrl, list);
+    button.disabled = false;
+}
+
+async function loadCompanyNotes(notesUrl, list) {
+    list.innerHTML = "<li>Indlæser noter...</li>";
+
+    try {
+        const response = await fetch(notesUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const notes = await response.json();
+
+        list.innerHTML = notes.length === 0
+            ? "<li>Ingen noter endnu.</li>"
+            : notes.map(note => {
+                const date = new Date(note.createdDate).toLocaleString("da-DK");
+
+                return `
+                    <li>
+                        <small>${escapeHtml(date)}</small>
+                        <p>${escapeHtml(note.note)}</p>
+                    </li>
+                `;
+            }).join("");
+    } catch {
+        list.innerHTML = "<li>Kunne ikke hente noterne.</li>";
     }
 }
 
