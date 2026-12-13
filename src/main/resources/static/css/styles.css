@@ -514,3 +514,27 @@ main {
         justify-self: end;
     }
 }
+.company-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.customer-button {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #1b765c;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.customer-button:hover {
+    background: #145d49;
+}
+
+.customer-button:disabled {
+    opacity: 0.65;
+}
