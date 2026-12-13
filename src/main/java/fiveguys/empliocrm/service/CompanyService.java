@@ -104,4 +104,25 @@ public class CompanyService {
                 .map(this::leadDto)
                 .toList();
     }
+    public void markAsCustomer(String cvr) {
+        Company company = getCompanyByCvr(cvr);
+
+        if (company.getStatus() == CompanyStatus.CUSTOMER) {
+            return;
+        }
+
+        if (company.getStatus() != CompanyStatus.ONGOING_LEAD) {
+            throw new IllegalStateException("Kun aktive leads kan markeres som kunder.");
+        }
+
+        company.setStatus(CompanyStatus.CUSTOMER);
+        companyRepo.save(company);
+    }
+
+    public List<CompanyLeadDto> showCustomerHistory() {
+        return companyRepo.findByStatus(CompanyStatus.CUSTOMER)
+                .stream()
+                .map(this::leadDto)
+                .toList();
+    }
 }

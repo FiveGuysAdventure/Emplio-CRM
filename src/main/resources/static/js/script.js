@@ -69,6 +69,7 @@ function showCustomerHistoryPage() {
     return `
         <section class="customer-history-page">
             <h1>Customer History</h1>
+            <ul id="customer-history-list"></ul>
         </section>
     `;
 }
@@ -96,6 +97,7 @@ const routes = {
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
     "/follow-ups": {side: showFollowUpsPage, needsLogin: false, onRender: loadOpenFollowUps},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false, onRender: loadContactHistory},
+    "/customer-history": {side: showCustomerHistoryPage, needsLogin: false, onRender: loadCustomerHistory},
 };
 
 const DEFAULT_ROUTE = "/leads";
@@ -924,7 +926,15 @@ function addNotInterestedToCompanyDetail(company, container) {
     );
 
     heading.before(row);
-    row.append(heading, button);
+    const actions = document.createElement("div");
+    actions.className = "company-status-actions";
+    actions.append(button);
+
+    if (company.status === "ONGOING_LEAD") {
+        actions.append(createCustomerButton(company.cvr, message));
+    }
+
+    row.append(heading, actions);
     row.after(message);
 }
 async function loadContactHistory() {
@@ -950,7 +960,68 @@ async function loadContactHistory() {
         list.innerHTML = "<li>Kunne ikke hente kontakthistorikken.</li>";
     }
 }
+function createCustomerButton(cvr, message) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "customer-button";
+    button.textContent = "Markér som kunde";
 
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`/companies/${encodeURIComponent(cvr)}/customer`, {
+                method: "PUT"
+            });
+
+            if (!response.ok) {
+                message.textContent = response.status === 409
+                    ? await response.text()
+                    : "Kunne ikke markere virksomheden som kunde.";
+                return;
+            }
+
+            if (message.isConnected) await loadCompanyDetail(cvr);
+        } catch {
+            message.textContent = "Kunne ikke markere virksomheden som kunde.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    return button;
+}
+async function loadCustomerHistory() {
+    const list = document.getElementById("customer-history-list");
+    list.innerHTML = "<li>Indlæser kunder...</li>";
+
+    try {
+        const response = await fetch("/companies/customer-history");
+        if (!response.ok) throw new Error();
+
+        const companies = await response.json();
+
+        if (companies.length === 0) {
+            list.innerHTML = "<li>Ingen kunder endnu.</li>";
+            return;
+        }
+
+        const rows = companies.map(company => {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = `/leads/${encodeURIComponent(company.cvr)}`;
+            link.setAttribute("data-link", "");
+            link.textContent = company.companyName;
+            row.append(link);
+            return row;
+        });
+
+        list.replaceChildren(...rows);
+    } catch {
+        list.innerHTML = "<li>Kunne ikke hente kunderne.</li>";
+    }
+}
 function escapeHtml(value) {
     return String(value)
         .replaceAll("&", "&")

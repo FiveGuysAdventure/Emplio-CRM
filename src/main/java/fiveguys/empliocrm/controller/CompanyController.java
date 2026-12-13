@@ -75,6 +75,21 @@ public class CompanyController {
     public ResponseEntity<List<CompanyLeadDto>> contactHistory() {
         return ResponseEntity.ok(companyService.showContactHistory());
     }
+    @PutMapping("/{cvr}/customer")
+    public ResponseEntity<?> markAsCustomer(@PathVariable String cvr) {
+        try {
+            companyService.markAsCustomer(cvr);
+            return ResponseEntity.noContent().build();
+        } catch (CompanyNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
 
+    @GetMapping("/customer-history")
+    public ResponseEntity<List<CompanyLeadDto>> customerHistory() {
+        return ResponseEntity.ok(companyService.showCustomerHistory());
+    }
 }
 
