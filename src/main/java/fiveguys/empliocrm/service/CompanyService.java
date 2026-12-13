@@ -68,4 +68,28 @@ public class CompanyService {
 
         return results;
     }
+    public List<CompanyLeadDto> showActiveLeads() {
+        return companyRepo.findByStatus(CompanyStatus.ONGOING_LEAD)
+                .stream()
+                .map(this::leadDto)
+                .toList();
+    }
+
+    public void activateLead(String cvr) {
+        Company company = getCompanyByCvr(cvr);
+
+        if (company.getStatus() == CompanyStatus.ONGOING_LEAD) {
+            return;
+        }
+
+        if (company.getStatus() != CompanyStatus.LEADLIST
+                || Boolean.TRUE.equals(company.getAdvertisingProtected())) {
+            throw new IllegalStateException(
+                    "Virksomheden kan ikke markeres som aktivt lead."
+            );
+        }
+
+        company.setStatus(CompanyStatus.ONGOING_LEAD);
+        companyRepo.save(company);
+    }
 }

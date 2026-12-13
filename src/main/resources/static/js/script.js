@@ -48,6 +48,9 @@ function showActiveLeadsPage() {
     return `
         <section class="active-leads-page">
             <h1>Active Leads</h1>
+            <div class="panel">
+                <div class="leads-list" id="leads-body" role="list"></div>
+            </div>
         </section>
     `;
 }
@@ -84,11 +87,9 @@ const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
     "/leads": {
         side: showAllLeadsPage, needsLogin: false, onRender: () => {
-            loadLeads();
-            setupCompanySearch();
-        }
+            loadLeads(); setupCompanySearch();}
     },
-    "/active-leads": {side: showActiveLeadsPage, needsLogin: false},
+        "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: () => loadLeads("/companies/active-leads")},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
 };
@@ -462,7 +463,30 @@ async function loadCompanyDetail(cvr) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
 }
+async function loadActiveLeads() {
+    const container = document.getElementById("leads-body");
+    container.innerHTML = `<p class="leads-status">Indlæser aktive leads...</p>`;
 
+    try {
+        const response = await fetch("/companies/active-leads");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const leads = await response.json();
+
+        if (leads.length === 0) {
+            container.innerHTML = `<p class="leads-status">Ingen aktive leads endnu.</p>`;
+            return;
+        }
+
+        renderLeads(leads, container);
+    } catch (error) {
+        console.error("Kunne ikke hente aktive leads:", error);
+        container.innerHTML = `<p class="leads-status">Kunne ikke hente aktive leads.</p>`;
+    }
+}
 // Load Company Details
 async function loadCompanyDetail(cvr) {
     const container = document.getElementById("company-detail");

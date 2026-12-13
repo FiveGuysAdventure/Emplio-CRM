@@ -7,6 +7,7 @@ import fiveguys.empliocrm.service.CompanyService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
 
 import java.util.List;
 
@@ -38,6 +39,27 @@ public class CompanyController {
     @GetMapping("/search")
     public ResponseEntity<List<CompanyLeadDto>> searchCompanies(@RequestParam String query){
         return ResponseEntity.ok(companyService.searchCompanies(query));
+    }
+    @GetMapping("/active-leads")
+    public ResponseEntity<List<CompanyLeadDto>> activeLeads() {
+        return ResponseEntity.ok(companyService.showActiveLeads());
+    }
+
+    @PutMapping("/{cvr}/active-lead")
+    public ResponseEntity<?> activateLead(@PathVariable String cvr) {
+        try {
+            companyService.activateLead(cvr);
+            return ResponseEntity.noContent().build();
+        } catch (CompanyNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
+
+    @ExceptionHandler(NoLeadsFoundException.class)
+    public ResponseEntity<List<CompanyLeadDto>> emptyLeadList() {
+        return ResponseEntity.ok(List.of());
     }
 }
 
