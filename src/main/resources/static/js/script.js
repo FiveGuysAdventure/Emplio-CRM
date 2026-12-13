@@ -37,7 +37,8 @@ function showAllLeadsPage() {
                     
                 </div>
 
-                <div class="leads-list" id="leads-body" role="list"></div>
+              <p class="not-interested-message" role="status"></p>
+<div class="leads-list" id="leads-body" role="list" data-show-not-interested></div>
 
             </div>
         </section>
@@ -255,6 +256,9 @@ function displayCurrentPage(container) {
             navigateTo(`/leads/${cvr}`);
         });
     });
+    if (container.hasAttribute("data-show-not-interested")) {
+        addNotInterestedToLeadRows(container);
+    }
     // Add pagination controls
     renderPagination(container);
 
@@ -508,6 +512,8 @@ async function loadCompanyDetail(cvr) {
         container.innerHTML = companyDetailHtml(company);
 
         setupLeadActivation(cvr, companyUrl, container);
+
+        addNotInterestedToCompanyDetail(company, container);
 
         if (company.status === "ONGOING_LEAD") {
             await Promise.all([
@@ -843,6 +849,81 @@ async function loadFollowUpList(url, section) {
             list.innerHTML = "<li>Kunne ikke hente opfølgninger.</li>";
         }
     }
+}
+
+function createNotInterestedButton(cvr, message, afterSave) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "not-interested-button";
+    button.textContent = "Ikke interesseret";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`/companies/${encodeURIComponent(cvr)}/not-interested`, {
+                method: "PUT"
+            });
+
+            if (!response.ok) throw new Error();
+            if (message.isConnected) await afterSave();
+        } catch {
+            message.textContent = "Kunne ikke markere virksomheden som ikke interesseret.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    return button;
+}
+
+function addNotInterestedToLeadRows(container) {
+    const message = container.parentElement.querySelector(".not-interested-message");
+
+    container.querySelectorAll(".lead-canoe").forEach(card => {
+        const cvr = card.dataset.cvr;
+        const row = document.createElement("div");
+        row.className = "not-interested-row";
+
+        const button = createNotInterestedButton(cvr, message, () => {
+            currentLeads = currentLeads.filter(lead => lead.cvr !== cvr);
+            const totalPages = Math.ceil(currentLeads.length / PAGE_SIZE);
+            currentPage = Math.max(1, Math.min(currentPage, totalPages));
+
+            if (currentLeads.length === 0) {
+                container.innerHTML = `<p class="leads-status">Ingen virksomheder fundet.</p>`;
+                return;
+            }
+
+            displayCurrentPage(container);
+        });
+
+        card.before(row);
+        row.append(card, button);
+    });
+}
+
+function addNotInterestedToCompanyDetail(company, container) {
+    if (company.status === "NOT_INTERESTING") return;
+
+    const heading = container.querySelector("h1");
+    const row = document.createElement("div");
+    row.className = "not-interested-row";
+
+    const message = document.createElement("p");
+    message.className = "not-interested-message";
+    message.setAttribute("role", "status");
+
+    const button = createNotInterestedButton(
+        company.cvr,
+        message,
+        () => loadCompanyDetail(company.cvr)
+    );
+
+    heading.before(row);
+    row.append(heading, button);
+    row.after(message);
 }
 
 function escapeHtml(value) {

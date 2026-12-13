@@ -92,4 +92,16 @@ public class CompanyService {
         company.setStatus(CompanyStatus.ONGOING_LEAD);
         companyRepo.save(company);
     }
+    public void markNotInterested(String cvr) {
+        Company company = getCompanyByCvr(cvr);
+        company.setStatus(CompanyStatus.NOT_INTERESTING);
+        companyRepo.save(company);
+    }
+
+    public List<CompanyLeadDto> showContactHistory() {
+        return companyRepo.findByStatus(CompanyStatus.NOT_INTERESTING)
+                .stream()
+                .map(this::leadDto)
+                .toList();
+    }
 }

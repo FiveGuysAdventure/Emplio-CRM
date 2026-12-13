@@ -61,5 +61,20 @@ public class CompanyController {
     public ResponseEntity<List<CompanyLeadDto>> emptyLeadList() {
         return ResponseEntity.ok(List.of());
     }
+    @PutMapping("/{cvr}/not-interested")
+    public ResponseEntity<?> markNotInterested(@PathVariable String cvr) {
+        try {
+            companyService.markNotInterested(cvr);
+            return ResponseEntity.noContent().build();
+        } catch (CompanyNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/contact-history")
+    public ResponseEntity<List<CompanyLeadDto>> contactHistory() {
+        return ResponseEntity.ok(companyService.showContactHistory());
+    }
+
 }
 
