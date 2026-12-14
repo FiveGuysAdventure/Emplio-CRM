@@ -1,14 +1,17 @@
 package fiveguys.empliocrm.service;
 
+
 import fiveguys.empliocrm.dto.NoteDto;
+import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.model.CompanyNote;
 import fiveguys.empliocrm.model.CompanyStatus;
 import fiveguys.empliocrm.repository.CompanyNoteRepo;
+import fiveguys.empliocrm.repository.CompanyRepo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -18,17 +21,23 @@ public class CompanyNoteService {
 
     private final CompanyService companyService;
     private final CompanyNoteRepo companyNoteRepo;
+    private final CompanyRepo companyRepo;
 
-    public CompanyNoteService(CompanyService companyService,
-                              CompanyNoteRepo companyNoteRepo) {
-        this.companyService = companyService;
+    public CompanyNoteService(CompanyNoteRepo companyNoteRepo, CompanyRepo companyRepo) {
         this.companyNoteRepo = companyNoteRepo;
+        this.companyRepo = companyRepo;
+    }
+
+    private NoteDto toDto(CompanyNote note) {
+        return new NoteDto(note.getId(), note.getNote(), note.getCreatedDate());
     }
 
     public List<NoteDto> getNotes(String cvr) {
-        companyService.getCompanyByCvr(cvr);
+        if (companyRepo.findByCvr(cvr).isEmpty()) {
+            throw new CompanyNotFoundException(cvr);
+        }
 
-        return companyNoteRepo.findByCompany_CvrOrderByCreatedDateDescIdDesc(cvr)
+        return companyNoteRepo.findByCompanyCvrOrderByCreatedDateDesc(cvr)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -45,24 +54,19 @@ public class CompanyNoteService {
         }
 
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Noten må ikke være tom.");
+            throw new IllegalArgumentException("Noten må ikke være tom");
+        }
+        if (text.length() > 2000) {
+            throw new IllegalArgumentException("Noten må højst være 2000 tegn");
         }
 
-        String noteText = text.strip();
+        Company company = companyRepo.findByCvr(cvr)
+                .orElseThrow(() -> new CompanyNotFoundException(cvr));
 
-        if (noteText.length() > MAX_NOTE_LENGTH) {
-            throw new IllegalArgumentException("Noten må højst være 255 tegn.");
-        }
-
-        CompanyNote note = new CompanyNote(company, noteText, new Date());
-        return toDto(companyNoteRepo.save(note));
-    }
-
-    private NoteDto toDto(CompanyNote note) {
-        return new NoteDto(
-                note.getId(),
-                note.getNote(),
-                note.getCreatedDate()
+        CompanyNote saved = companyNoteRepo.save(
+                new CompanyNote(company, text.trim(), LocalDateTime.now())
         );
+
+        return toDto(saved);
     }
 }

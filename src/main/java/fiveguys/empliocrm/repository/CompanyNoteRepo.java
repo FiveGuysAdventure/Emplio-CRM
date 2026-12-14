@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface CompanyNoteRepo extends JpaRepository<CompanyNote, Long> {
 
-    List<CompanyNote> findByCompany_CvrOrderByCreatedDateDescIdDesc(String cvr);
+    List<CompanyNote> findByCompanyCvrOrderByCreatedDateDesc(String cvr);
+
 }

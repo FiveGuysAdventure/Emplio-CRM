@@ -1,15 +1,18 @@
 package fiveguys.empliocrm.service;
 
+import fiveguys.empliocrm.comparators.AscendingEmployeeCount;
+import fiveguys.empliocrm.comparators.DescendingEmployeeCount;
 import fiveguys.empliocrm.dto.CompanyLeadDto;
-import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
+import fiveguys.empliocrm.exceptions.NoLeadsFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.repository.CompanyRepo;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import fiveguys.empliocrm.model.CompanyStatus;
 
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -38,10 +41,10 @@ public class CompanyService {
                .map(this::leadDto)
                .toList();
 
-       if (leads.isEmpty()) {
-           throw new NoLeadsFoundException("Ingen virksomheder fundet");
-       }
-       return leads;
+        if (leads.isEmpty()) {
+            throw new NoLeadsFoundException("Ingen virksomheder fundet");
+        }
+        return leads;
     }
 
     public Company getCompanyByCvr(String cvr) {
@@ -49,8 +52,8 @@ public class CompanyService {
                 .orElseThrow(() -> new CompanyNotFoundException(cvr));
     }
 
-    public List<CompanyLeadDto> searchCompanies(String query){
-        if(query == null || query.isBlank()){
+    public List<CompanyLeadDto> searchCompanies(String query) {
+        if (query == null || query.isBlank()) {
             throw new IllegalArgumentException("Søgefeltet må desværre ikke være tomt");
         }
         List<CompanyLeadDto> results = companyRepo
@@ -62,7 +65,7 @@ public class CompanyService {
                 .map(this::leadDto)
                 .toList();
 
-        if(results.isEmpty()){
+        if (results.isEmpty()) {
             throw new NoLeadsFoundException("Ingen virksomheder fundet");
         }
 

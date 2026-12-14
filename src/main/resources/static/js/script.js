@@ -1,7 +1,8 @@
 // ---------- SIDER ----------
 let currentLeads = [];
 let currentPage = 1;
-
+let originalLeads = [];
+let sortDirection = null; // null = standard, "asc" eller "desc"
 const PAGE_SIZE = 20;
 
 
@@ -12,29 +13,37 @@ function showAllLeadsPage() {
 
             <div class="panel">
 
-                <div class="company-search">
-                    <input
-                        type="search"
-                        id="company-search-input"   
-                        placeholder="Søg efter virksomhed eller CVR..."
-                    >
-                    <button id="company-search-button" aria-label="Søg">
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-    >
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-4-4"></path>
-    </svg>
-</button>
-                    
+                <div class="leads-toolbar">
+
+                    <div class="company-search">
+                        <input
+                            type="search"
+                            id="company-search-input"
+                            placeholder="Søg efter virksomhed eller CVR..."
+                        >
+
+                        <button id="company-search-button" aria-label="Søg">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="22"
+                                height="22"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <path d="m20 20-4-4"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button type="button" id="sort-employees-button" class="sort-button">
+                        Medarbejdere ↕
+                    </button>
+
                 </div>
 
               <p class="not-interested-message" role="status"></p>
@@ -44,7 +53,6 @@ function showAllLeadsPage() {
         </section>
     `;
 }
-
 function showActiveLeadsPage() {
     return `
         <section class="active-leads-page">
@@ -75,14 +83,32 @@ function showCustomerHistoryPage() {
 }
 
 function showCompanyDetailPage(cvr) {
-    return `
+    return  `
         <section class="company-detail-page">
-            <a href="/leads" data-link class="back-link">← Tilbage til leads</a>
+            <div class="breadcrumb">
+                <a href="/leads" data-link>Leads</a> ›
+                <span id="breadcrumb-name">${cvr}</span>
+            </div>
             <div id="company-detail">
                 <p class="leads-status">Henter selskab...</p>
             </div>
         </section>
     `;
+}
+
+function getInitials(name) {
+    return name
+        .split(" ")
+        .filter(word => word.length > 0)
+        .slice(0, 2)
+        .map(word => word[0])
+        .join("")
+        .toUpperCase();
+}
+
+function formatPhone(phone) {
+    // "33230379" -> "33 23 03 79"
+    return phone.replace(/(\d{2})(?=\d)/g, "$1 ");
 }
 
 // ---------- RUTER ----------
@@ -198,12 +224,48 @@ async function loadLeads() {
     }
 }
 
-
 function renderLeads(leads, container) {
-    currentLeads = leads;
+    originalLeads = leads;
+    currentLeads = sortLeads(leads);
     currentPage = 1;
 
     displayCurrentPage(container);
+}
+
+function sortLeads(leads) {
+    if (!sortDirection) return leads;
+
+    const factor = sortDirection === "asc" ? 1 : -1;
+    // [...leads] så originalen ikke muteres
+    return [...leads].sort((a, b) =>
+        ((a.employeeCount ?? 0) - (b.employeeCount ?? 0)) * factor
+    );
+}
+
+function toggleSort() {
+    const container = document.getElementById("leads-body");
+    const button = document.getElementById("sort-employees-button");
+
+    if (sortDirection === null) sortDirection = "asc";
+    else if (sortDirection === "asc") sortDirection = "desc";
+    else sortDirection = null;
+
+    updateSortButton(button);
+
+    // Gensorter de leads, der allerede vises (virker også på søgeresultater)
+    currentLeads = sortLeads(originalLeads);
+    currentPage = 1;
+    displayCurrentPage(container);
+}
+
+function updateSortButton(button) {
+    const labels = {
+        asc: "Medarbejdere ↑",
+        desc: "Medarbejdere ↓",
+        null: "Medarbejdere ↕"
+    };
+    button.textContent = labels[sortDirection];
+    button.classList.toggle("active", sortDirection !== null);
 }
 
 function displayCurrentPage(container) {
@@ -429,6 +491,12 @@ function setupCompanySearch() {
             loadLeads();
         }
     });
+
+    const sortButton = document.getElementById("sort-employees-button");
+    if (sortButton) {
+        updateSortButton(sortButton);
+        sortButton.addEventListener("click", toggleSort);
+    }
 }
 /*
 // Load Company Details
@@ -446,28 +514,60 @@ async function loadCompanyDetail(cvr) {
 
         const company = await response.json();
 
+        document.getElementById("breadcrumb-name").textContent = company.companyName;
+
         const badge = company.advertisingProtected
             ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
             : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
 
+        const callButton = company.contactPhone
+            ? `<a class="detail-btn" href="tel:${company.contactPhone}">Ring op</a>`
+            : "";
+
+        const phone = company.contactPhone
+            ? `<a href="tel:${company.contactPhone}">${formatPhone(company.contactPhone)}</a>`
+            : `<span class="muted">Ikke oplyst</span>`;
+
         container.innerHTML = `
-            <h1>${company.companyName}</h1>
-            ${badge}
+            <header class="detail-hero">
+                <div class="detail-hero__avatar">${getInitials(company.companyName)}</div>
+                <div class="detail-hero__info">
+                    <h1 class="detail-hero__name">${company.companyName}</h1>
+                    <p class="detail-hero__meta">CVR ${company.cvr} · ${company.employeeCount} medarbejdere</p>
+                </div>
+                <div class="detail-hero__actions">
+                    ${badge}
+                    ${callButton}
+                </div>
+            </header>
 
-            <dl class="company-info">
-                <dt>CVR</dt>
-                <dd>${company.cvr}</dd>
+            <section class="detail-card">
+                <h2>Virksomhedsoplysninger</h2>
+                <dl class="detail-list">
+                    <div><dt>CVR</dt><dd>${company.cvr}</dd></div>
+                    <div><dt>Medarbejdere</dt><dd>${company.employeeCount}</dd></div>
+                    <div><dt>Telefon</dt><dd>${phone}</dd></div>
+                    <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
+                </dl>
+            </section>
 
-                <dt>Antal medarbejdere</dt>
-                <dd>${company.employeeCount}</dd>
-
-                <dt>Telefon</dt>
-                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
-
-                <dt>Lead-status</dt>
-                <dd>Kommer senere</dd>
-            </dl>
+            <section class="detail-card">
+                <h2>Noter</h2>
+                <form id="note-form" class="note-form">
+                    <textarea id="note-text" maxlength="2000" placeholder="Skriv en note om samtalen..."></textarea>
+                    <div class="note-form__footer">
+                        <span id="note-error" class="note-error"></span>
+                        <button type="submit" class="detail-btn">Gem note</button>
+                    </div>
+                </form>
+                <div id="notes-list" class="notes-list">
+                    <p class="muted">Henter noter...</p>
+                </div>
+            </section>
         `;
+
+        loadNotes(company.cvr);
+        setupNoteForm(company.cvr);
     } catch (error) {
         container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
     }
@@ -539,40 +639,28 @@ async function loadCompanyDetail(cvr) {
     const container = document.getElementById("company-detail");
 
     try {
-        const response = await fetch(`/companies/${cvr}`);
+        const response = await fetch(`/companies/${cvr}/notes`);
 
         if (!response.ok) {
-            const message = await response.text();
-            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
+            list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
             return;
         }
 
-        const company = await response.json();
+        const notes = await response.json();
 
-        const badge = company.advertisingProtected
-            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
-            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+        if (notes.length === 0) {
+            list.innerHTML = `<p class="muted">Ingen noter endnu.</p>`;
+            return;
+        }
 
-        container.innerHTML = `
-            <h1>${company.companyName}</h1>
-            ${badge}
-
-            <dl class="company-info">
-                <dt>CVR</dt>
-                <dd>${company.cvr}</dd>
-
-                <dt>Antal medarbejdere</dt>
-                <dd>${company.employeeCount}</dd>
-
-                <dt>Telefon</dt>
-                <dd>${company.contactPhone ?? "Ikke oplyst"}</dd>
-
-                <dt>Lead-status</dt>
-                <dd>Kommer senere</dd>
-            </dl>
-        `;
+        list.innerHTML = notes.map(note => `
+            <article class="note">
+                <time class="note__date">${formatDate(note.createdDate)}</time>
+                <p class="note__text">${escapeHtml(note.note)}</p>
+            </article>
+        `).join("");
     } catch (error) {
-        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
+        list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
     }
 }
 */
@@ -1023,10 +1111,7 @@ async function loadCustomerHistory() {
     }
 }
 function escapeHtml(value) {
-    return String(value)
-        .replaceAll("&", "&")
-        .replaceAll("<", "<")
-        .replaceAll(">", ">")
-        .replaceAll('"', "")
-        .replaceAll("'", "'");
+    const div = document.createElement("div");
+    div.textContent = String(value);
+    return div.innerHTML;
 }

@@ -37,7 +37,7 @@ public class CompanyController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<CompanyLeadDto>> searchCompanies(@RequestParam String query){
+    public ResponseEntity<List<CompanyLeadDto>> searchCompanies(@RequestParam String query) {
         return ResponseEntity.ok(companyService.searchCompanies(query));
     }
     @GetMapping("/active-leads")

@@ -1,5 +1,6 @@
 package fiveguys.empliocrm.controller;
 
+
 import fiveguys.empliocrm.dto.NoteDto;
 import fiveguys.empliocrm.dto.NoteRequest;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
@@ -7,6 +8,8 @@ import fiveguys.empliocrm.service.CompanyNoteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/companies/{cvr}/notes")
