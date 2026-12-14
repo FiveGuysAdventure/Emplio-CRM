@@ -4,6 +4,7 @@ import fiveguys.empliocrm.dto.NoteDto;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.model.CompanyNote;
+import fiveguys.empliocrm.model.CompanyStatus;
 import fiveguys.empliocrm.repository.CompanyNoteRepo;
 import fiveguys.empliocrm.repository.CompanyRepo;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,7 @@ class CompanyNoteServiceTest {
 
     @Test
     void addNoteSavesAndReturnsNote() {
+        company.setStatus(CompanyStatus.ONGOING_LEAD);
         when(companyRepo.findByCvr("12345678")).thenReturn(Optional.of(company));
         when(companyNoteRepo.save(any(CompanyNote.class)))
                 .thenReturn(new CompanyNote(company, "Ringede op", LocalDateTime.now()));
@@ -69,5 +71,13 @@ class CompanyNoteServiceTest {
 
         assertThrows(CompanyNotFoundException.class,
                 () -> companyNoteService.addNote("00000000", "Ringede op"));
+    }
+
+    @Test
+    void addNoteThrowsWhenCompanyIsNotActiveLead() {
+        when(companyRepo.findByCvr("12345678")).thenReturn(Optional.of(company));
+
+        assertThrows(IllegalStateException.class,
+                () -> companyNoteService.addNote("12345678", "Ringede op"));
     }
 }

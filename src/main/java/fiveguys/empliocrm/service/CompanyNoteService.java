@@ -5,15 +5,18 @@ import fiveguys.empliocrm.dto.NoteDto;
 import fiveguys.empliocrm.exceptions.CompanyNotFoundException;
 import fiveguys.empliocrm.model.Company;
 import fiveguys.empliocrm.model.CompanyNote;
+import fiveguys.empliocrm.model.CompanyStatus;
 import fiveguys.empliocrm.repository.CompanyNoteRepo;
 import fiveguys.empliocrm.repository.CompanyRepo;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class CompanyNoteService {
+
 
     private final CompanyNoteRepo companyNoteRepo;
     private final CompanyRepo companyRepo;
@@ -38,10 +41,12 @@ public class CompanyNoteService {
                 .toList();
     }
 
+    @Transactional
     public NoteDto addNote(String cvr, String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Noten må ikke være tom");
         }
+
         if (text.length() > 2000) {
             throw new IllegalArgumentException("Noten må højst være 2000 tegn");
         }
@@ -49,10 +54,15 @@ public class CompanyNoteService {
         Company company = companyRepo.findByCvr(cvr)
                 .orElseThrow(() -> new CompanyNotFoundException(cvr));
 
+        if (company.getStatus() != CompanyStatus.ONGOING_LEAD) {
+            throw new IllegalStateException("Du kan kun tilføje noter til aktive leads.");
+        }
+
         CompanyNote saved = companyNoteRepo.save(
                 new CompanyNote(company, text.trim(), LocalDateTime.now())
         );
 
         return toDto(saved);
+
     }
 }

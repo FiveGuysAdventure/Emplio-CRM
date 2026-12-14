@@ -530,6 +530,121 @@ main {
     overflow-wrap: anywhere;
 }
 
+/* ---------- STATUS, KNAPPER OG OPFØLGNINGER PÅ DETALJESIDEN ---------- */
+.detail-hero__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+button.detail-btn {
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+button.detail-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    filter: none;
+}
+
+.status-message {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.status-message:empty {
+    display: none;
+}
+
+.detail-card__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.detail-card__actions .status-message {
+    margin: 0;
+}
+
+.notes-list,
+.follow-up-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+}
+
+.follow-up-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+}
+
+.follow-up-form label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.follow-up-form input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+
+.follow-up-form input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.follow-up-list li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+.follow-up-list li a {
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.follow-up-list li span {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.follow-up-list li button {
+    margin-left: auto;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.follow-up-list li button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
 
 /* ---------- TOOLBAR: SØGEBAR + SORTERING ---------- */
 .leads-toolbar {
@@ -731,4 +846,66 @@ main {
         flex-wrap: wrap;
         justify-content: center;
     }
+}
+.not-interested-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.not-interested-button {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #a93c43;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.not-interested-button:hover {
+    background: #8d2c33;
+}
+
+.not-interested-button:disabled {
+    opacity: 0.65;
+}
+
+.not-interested-message {
+    margin: 0;
+}
+
+@media (max-width: 720px) {
+    .not-interested-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .not-interested-button {
+        justify-self: end;
+    }
+}
+.company-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.customer-button {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #1b765c;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.customer-button:hover {
+    background: #145d49;
+}
+
+.customer-button:disabled {
+    opacity: 0.65;
 }

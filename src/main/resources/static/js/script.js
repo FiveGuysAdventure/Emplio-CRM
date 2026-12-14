@@ -46,16 +46,21 @@ function showAllLeadsPage() {
 
                 </div>
 
-                <div class="leads-list" id="leads-body" role="list"></div>
+              <p class="not-interested-message" role="status"></p>
+<div class="leads-list" id="leads-body" role="list" data-show-not-interested></div>
 
             </div>
         </section>
     `;
 }
+
 function showActiveLeadsPage() {
     return `
         <section class="active-leads-page">
             <h1>Active Leads</h1>
+            <div class="panel">
+                <div class="leads-list" id="leads-body" role="list"></div>
+            </div>
         </section>
     `;
 }
@@ -64,6 +69,7 @@ function showContactHistoryPage() {
     return `
         <section class="contact-history-page">
             <h1>Contact History</h1>
+            <ul id="contact-history-list"></ul>
         </section>
     `;
 }
@@ -72,12 +78,13 @@ function showCustomerHistoryPage() {
     return `
         <section class="customer-history-page">
             <h1>Customer History</h1>
+            <ul id="customer-history-list"></ul>
         </section>
     `;
 }
 
 function showCompanyDetailPage(cvr) {
-    return  `
+    return `
         <section class="company-detail-page">
             <div class="breadcrumb">
                 <a href="/leads" data-link>Leads</a> ›
@@ -114,9 +121,10 @@ const routes = {
             setupCompanySearch();
         }
     },
-    "/active-leads": {side: showActiveLeadsPage, needsLogin: false},
-    "/contact-history": {side: showContactHistoryPage, needsLogin: false},
-    "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
+    "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: loadActiveLeads},
+    "/follow-ups": {side: showFollowUpsPage, needsLogin: false, onRender: loadOpenFollowUps},
+    "/contact-history": {side: showContactHistoryPage, needsLogin: false, onRender: loadContactHistory},
+    "/customer-history": {side: showCustomerHistoryPage, needsLogin: false, onRender: loadCustomerHistory},
 };
 
 const DEFAULT_ROUTE = "/leads";
@@ -315,6 +323,9 @@ function displayCurrentPage(container) {
             navigateTo(`/leads/${cvr}`);
         });
     });
+    if (container.hasAttribute("data-show-not-interested")) {
+        addNotInterestedToLeadRows(container);
+    }
     // Add pagination controls
     renderPagination(container);
 
@@ -489,150 +500,537 @@ function setupCompanySearch() {
     }
 }
 
-// Load Company Details
-async function loadCompanyDetail(cvr) {
-    const container = document.getElementById("company-detail");
+async function loadActiveLeads() {
+    const container = document.getElementById("leads-body");
+    container.innerHTML = `<p class="leads-status">Indlæser aktive leads...</p>`;
 
     try {
-        const response = await fetch(`/companies/${cvr}`);
+        const response = await fetch("/companies/active-leads");
 
         if (!response.ok) {
-            const message = await response.text();
-            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const leads = await response.json();
+
+        if (leads.length === 0) {
+            container.innerHTML = `<p class="leads-status">Ingen aktive leads endnu.</p>`;
             return;
         }
 
-        const company = await response.json();
-
-        document.getElementById("breadcrumb-name").textContent = company.companyName;
-
-        const badge = company.advertisingProtected
-            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
-            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
-
-        const callButton = company.contactPhone
-            ? `<a class="detail-btn" href="tel:${company.contactPhone}">Ring op</a>`
-            : "";
-
-        const phone = company.contactPhone
-            ? `<a href="tel:${company.contactPhone}">${formatPhone(company.contactPhone)}</a>`
-            : `<span class="muted">Ikke oplyst</span>`;
-
-        container.innerHTML = `
-            <header class="detail-hero">
-                <div class="detail-hero__avatar">${getInitials(company.companyName)}</div>
-                <div class="detail-hero__info">
-                    <h1 class="detail-hero__name">${company.companyName}</h1>
-                    <p class="detail-hero__meta">CVR ${company.cvr} · ${company.employeeCount} medarbejdere</p>
-                </div>
-                <div class="detail-hero__actions">
-                    ${badge}
-                    ${callButton}
-                </div>
-            </header>
-
-            <section class="detail-card">
-                <h2>Virksomhedsoplysninger</h2>
-                <dl class="detail-list">
-                    <div><dt>CVR</dt><dd>${company.cvr}</dd></div>
-                    <div><dt>Medarbejdere</dt><dd>${company.employeeCount}</dd></div>
-                    <div><dt>Telefon</dt><dd>${phone}</dd></div>
-                    <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
-                </dl>
-            </section>
-
-            <section class="detail-card">
-                <h2>Noter</h2>
-                <form id="note-form" class="note-form">
-                    <textarea id="note-text" maxlength="2000" placeholder="Skriv en note om samtalen..."></textarea>
-                    <div class="note-form__footer">
-                        <span id="note-error" class="note-error"></span>
-                        <button type="submit" class="detail-btn">Gem note</button>
-                    </div>
-                </form>
-                <div id="notes-list" class="notes-list">
-                    <p class="muted">Henter noter...</p>
-                </div>
-            </section>
-        `;
-
-        loadNotes(company.cvr);
-        setupNoteForm(company.cvr);
+        renderLeads(leads, container);
     } catch (error) {
-        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
+        console.error("Kunne ikke hente aktive leads:", error);
+        container.innerHTML = `<p class="leads-status">Kunne ikke hente aktive leads.</p>`;
     }
 }
 
-// ---------- NOTER ----------
-function formatDate(isoString) {
-    return new Date(isoString).toLocaleString("da-DK", {
-        dateStyle: "medium",
-        timeStyle: "short"
+async function loadCompanyDetail(cvr) {
+    const container = document.getElementById("company-detail");
+    const companyUrl = `/companies/${encodeURIComponent(cvr)}`;
+
+    try {
+        const response = await fetch(companyUrl);
+
+        if (!response.ok) {
+            const message = response.status === 404
+                ? await response.text()
+                : "Kunne ikke hente virksomheden.";
+            throw new Error(message);
+        }
+
+        const company = await response.json();
+        document.getElementById("breadcrumb-name").textContent = company.companyName;
+        container.innerHTML = companyDetailHtml(company);
+
+        setupLeadActivation(cvr, companyUrl, container);
+
+        addNotInterestedToCompanyDetail(company, container);
+
+        if (company.status === "ONGOING_LEAD") {
+            await Promise.all([
+                setupCompanyNotes(`${companyUrl}/notes`, container),
+                setupCompanyFollowUps(`${companyUrl}/follow-ups`, container)
+            ]);
+        }
+    } catch (error) {
+        container.innerHTML = `
+            <p class="leads-status leads-status--error">${escapeHtml(error.message)}</p>
+        `;
+    }
+}
+
+function companyDetailHtml(company) {
+    const statusLabels = {
+        LEADLIST: "På leadlisten",
+        ONGOING_LEAD: "Aktivt lead",
+        NOT_INTERESTING: "Ikke interesseret",
+        CUSTOMER: "Kunde"
+    };
+
+    const badge = company.advertisingProtected
+        ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
+        : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
+
+    const callButton = company.contactPhone
+        ? `<a class="detail-btn" href="tel:${escapeHtml(company.contactPhone)}">Ring op</a>`
+        : "";
+
+    const phone = company.contactPhone
+        ? `<a href="tel:${escapeHtml(company.contactPhone)}">${escapeHtml(formatPhone(company.contactPhone))}</a>`
+        : `<span class="muted">Ikke oplyst</span>`;
+
+    const canActivate = company.status === "LEADLIST" && !company.advertisingProtected;
+    const isActiveLead = company.status === "ONGOING_LEAD";
+
+    return `
+        <header class="detail-hero">
+            <div class="detail-hero__avatar">${escapeHtml(getInitials(company.companyName))}</div>
+            <div class="detail-hero__info">
+                <h1 class="detail-hero__name">${escapeHtml(company.companyName)}</h1>
+                <p class="detail-hero__meta">
+                    CVR ${escapeHtml(company.cvr)} · ${escapeHtml(company.employeeCount ?? "Ukendt")} medarbejdere
+                </p>
+            </div>
+            <div class="detail-hero__actions">
+                ${badge}
+                ${callButton}
+            </div>
+        </header>
+
+        <section class="detail-card">
+            <h2>Virksomhedsoplysninger</h2>
+            <dl class="detail-list">
+                <div><dt>CVR</dt><dd>${escapeHtml(company.cvr)}</dd></div>
+                <div><dt>Medarbejdere</dt><dd>${escapeHtml(company.employeeCount ?? "Ukendt")}</dd></div>
+                <div><dt>Telefon</dt><dd>${phone}</dd></div>
+                <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
+                <div><dt>Lead-status</dt><dd>${escapeHtml(statusLabels[company.status] ?? "Ukendt")}</dd></div>
+            </dl>
+
+            ${canActivate ? `
+                <div class="detail-card__actions">
+                    <button type="button" id="activate-lead" class="detail-btn">Markér som aktivt lead</button>
+                    <p id="activation-message" class="status-message" role="status"></p>
+                </div>
+            ` : ""}
+        </section>
+
+        ${isActiveLead ? `
+            <section class="detail-card">
+                <h2>Noter</h2>
+                <form id="company-note-form" class="note-form">
+                    <textarea id="company-note-text" name="note" maxlength="2000"
+                              placeholder="Skriv en note om samtalen..." required></textarea>
+                    <div class="note-form__footer">
+                        <span id="company-note-message" class="status-message" role="status"></span>
+                        <button type="submit" class="detail-btn" disabled>Gem note</button>
+                    </div>
+                </form>
+                <ul id="company-notes-list" class="notes-list"></ul>
+            </section>
+
+            <section id="company-follow-ups" class="detail-card">
+                <h2>Opfølgninger</h2>
+                <form class="follow-up-form">
+                    <label for="follow-up-date">Dato</label>
+                    <input id="follow-up-date" type="date" name="date" required>
+
+                    <label for="follow-up-time">Tid (valgfri)</label>
+                    <input id="follow-up-time" type="time" name="time">
+
+                    <button type="submit" class="detail-btn" disabled>Gem opfølgning</button>
+                </form>
+                <p class="follow-up-message status-message" role="status"></p>
+                <ul class="follow-up-list"></ul>
+            </section>
+        ` : ""}
+    `;
+}
+
+function setupLeadActivation(cvr, companyUrl, container) {
+    const button = container.querySelector("#activate-lead");
+    if (!button) return;
+
+    const message = container.querySelector("#activation-message");
+    const failureMessage = "Kunne ikke markere virksomheden som aktivt lead.";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`${companyUrl}/active-lead`, {method: "PUT"});
+
+            if (!response.ok) {
+                message.textContent = response.status === 409
+                    ? await response.text()
+                    : failureMessage;
+                return;
+            }
+
+            if (container.isConnected) await loadCompanyDetail(cvr);
+        } catch {
+            message.textContent = failureMessage;
+        } finally {
+            button.disabled = false;
+        }
     });
 }
 
-async function loadNotes(cvr) {
-    const list = document.getElementById("notes-list");
+async function setupCompanyNotes(notesUrl, container) {
+    const form = container.querySelector("#company-note-form");
+    const input = form.elements.namedItem("note");
+    const button = form.querySelector('button[type="submit"]');
+    const message = container.querySelector("#company-note-message");
+    const list = container.querySelector("#company-notes-list");
 
-    try {
-        const response = await fetch(`/companies/${cvr}/notes`);
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const note = input.value.trim();
 
-        if (!response.ok) {
-            list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
+        if (!note) {
+            message.textContent = "Noten må ikke være tom.";
             return;
         }
+
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(notesUrl, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({note})
+            });
+
+            if (!response.ok) {
+                message.textContent = response.status === 400 || response.status === 409
+                    ? await response.text()
+                    : "Kunne ikke gemme noten. Prøv igen.";
+                return;
+            }
+
+            form.reset();
+            message.textContent = "Noten er gemt.";
+            await loadCompanyNotes(notesUrl, list);
+        } catch {
+            message.textContent = "Kunne ikke gemme noten. Prøv igen.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    await loadCompanyNotes(notesUrl, list);
+    button.disabled = false;
+}
+
+async function loadCompanyNotes(notesUrl, list) {
+    list.innerHTML = `<li class="muted">Indlæser noter...</li>`;
+
+    try {
+        const response = await fetch(notesUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const notes = await response.json();
 
         if (notes.length === 0) {
-            list.innerHTML = `<p class="muted">Ingen noter endnu.</p>`;
+            list.innerHTML = `<li class="muted">Ingen noter endnu.</li>`;
             return;
         }
 
-        list.innerHTML = notes.map(note => `
-            <article class="note">
-                <time class="note__date">${formatDate(note.createdDate)}</time>
-                <p class="note__text">${escapeHtml(note.note)}</p>
-            </article>
-        `).join("");
-    } catch (error) {
-        list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
+        list.innerHTML = notes.map(note => {
+            const date = new Date(note.createdDate).toLocaleString("da-DK", {
+                dateStyle: "medium",
+                timeStyle: "short"
+            });
+
+            return `
+                <li class="note">
+                    <time class="note__date">${escapeHtml(date)}</time>
+                    <p class="note__text">${escapeHtml(note.note)}</p>
+                </li>
+            `;
+        }).join("");
+    } catch {
+        list.innerHTML = `<li class="note-error">Kunne ikke hente noterne.</li>`;
     }
 }
 
-function setupNoteForm(cvr) {
-    const form = document.getElementById("note-form");
-    const textarea = document.getElementById("note-text");
-    const error = document.getElementById("note-error");
+function showFollowUpsPage() {
+    return `
+        <section id="all-follow-ups" class="panel">
+            <h1>Opfølgninger</h1>
+            <p class="follow-up-message" role="status"></p>
+            <ul class="follow-up-list"></ul>
+        </section>
+    `;
+}
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        error.textContent = "";
+function loadOpenFollowUps() {
+    const section = document.getElementById("all-follow-ups");
+    return loadFollowUpList("/companies/follow-ups", section);
+}
 
-        const text = textarea.value.trim();
-        if (!text) {
-            error.textContent = "Skriv en note først.";
-            return;
-        }
+async function setupCompanyFollowUps(url, container) {
+    const section = container.querySelector("#company-follow-ups");
+    const form = section.querySelector("form");
+    const button = form.querySelector('button[type="submit"]');
+    const message = section.querySelector(".follow-up-message");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        button.disabled = true;
 
         try {
-            const response = await fetch(`/companies/${cvr}/notes`, {
+            const response = await fetch(url, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ note: text })
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    date: fields.get("date"),
+                    time: fields.get("time") || null
+                })
             });
 
-            if (!response.ok) {
-                error.textContent = await response.text();
+            if (!response.ok) throw new Error();
+
+            form.reset();
+            message.textContent = "Opfølgningen er gemt.";
+            await loadFollowUpList(url, section);
+        } catch {
+            message.textContent = "Kunne ikke gemme opfølgningen.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    await loadFollowUpList(url, section);
+    button.disabled = false;
+}
+
+async function loadFollowUpList(url, section) {
+    const list = section.querySelector(".follow-up-list");
+    const message = section.querySelector(".follow-up-message");
+    const revision = String(Number(list.dataset.revision ?? 0) + 1);
+    list.dataset.revision = revision;
+    list.innerHTML = "<li>Indlæser opfølgninger...</li>";
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error();
+
+        const followUps = await response.json();
+        if (list.dataset.revision !== revision) return;
+
+        list.innerHTML = followUps.length === 0
+            ? "<li>Ingen åbne opfølgninger.</li>"
+            : followUps.map(followUp => {
+                const date = followUp.date.split("-").reverse().join(".");
+                const time = followUp.time ? ` kl. ${followUp.time}` : "";
+
+                return `
+                    <li>
+                        <a href="/leads/${encodeURIComponent(followUp.cvr)}" data-link>
+                            ${escapeHtml(followUp.companyName)}
+                        </a>
+                        <span>${escapeHtml(date + time)}</span>
+                        <button type="button" data-follow-up-id="${escapeHtml(followUp.id)}">
+                            Markér som udført
+                        </button>
+                    </li>
+                `;
+            }).join("");
+
+        list.querySelectorAll("[data-follow-up-id]").forEach(button => {
+            button.addEventListener("click", async () => {
+                button.disabled = true;
+                const id = button.dataset.followUpId;
+
+                try {
+                    const result = await fetch(`/companies/follow-ups/${id}/complete`, {
+                        method: "PUT"
+                    });
+
+                    if (!result.ok) throw new Error();
+
+                    message.textContent = "Opfølgningen er markeret som udført.";
+                    await loadFollowUpList(url, section);
+                } catch {
+                    message.textContent = "Kunne ikke markere opfølgningen som udført.";
+                    button.disabled = false;
+                }
+            });
+        });
+    } catch {
+        if (list.dataset.revision === revision) {
+            list.innerHTML = "<li>Kunne ikke hente opfølgninger.</li>";
+        }
+    }
+}
+
+function createNotInterestedButton(cvr, message, afterSave) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "not-interested-button";
+    button.textContent = "Ikke interesseret";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`/companies/${encodeURIComponent(cvr)}/not-interested`, {
+                method: "PUT"
+            });
+
+            if (!response.ok) throw new Error();
+            if (message.isConnected) await afterSave();
+        } catch {
+            message.textContent = "Kunne ikke markere virksomheden som ikke interesseret.";
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    return button;
+}
+
+function addNotInterestedToLeadRows(container) {
+    const message = container.parentElement.querySelector(".not-interested-message");
+
+    container.querySelectorAll(".lead-canoe").forEach(card => {
+        const cvr = card.dataset.cvr;
+        const row = document.createElement("div");
+        row.className = "not-interested-row";
+
+        const button = createNotInterestedButton(cvr, message, () => {
+            currentLeads = currentLeads.filter(lead => lead.cvr !== cvr);
+            const totalPages = Math.ceil(currentLeads.length / PAGE_SIZE);
+            currentPage = Math.max(1, Math.min(currentPage, totalPages));
+
+            if (currentLeads.length === 0) {
+                container.innerHTML = `<p class="leads-status">Ingen virksomheder fundet.</p>`;
                 return;
             }
 
-            textarea.value = "";
-            loadNotes(cvr);
-        } catch (err) {
-            error.textContent = "Kunne ikke gemme noten. Prøv igen.";
+            displayCurrentPage(container);
+        });
+
+        card.before(row);
+        row.append(card, button);
+    });
+}
+
+function addNotInterestedToCompanyDetail(company, container) {
+    if (company.status === "NOT_INTERESTING") return;
+
+    const hero = container.querySelector(".detail-hero");
+    const actions = container.querySelector(".detail-hero__actions");
+
+    const message = document.createElement("p");
+    message.className = "status-message";
+    message.setAttribute("role", "status");
+    hero.after(message);
+
+    const notInterestedButton = createNotInterestedButton(
+        company.cvr,
+        message,
+        () => loadCompanyDetail(company.cvr)
+    );
+    actions.append(notInterestedButton);
+
+    if (company.status === "ONGOING_LEAD") {
+        actions.append(createCustomerButton(company.cvr, message));
+    }
+}
+
+async function loadContactHistory() {
+    const list = document.getElementById("contact-history-list");
+    list.textContent = "Indlæser kontakthistorik...";
+
+    try {
+        const response = await fetch("/companies/contact-history");
+        if (!response.ok) throw new Error();
+
+        const companies = await response.json();
+
+        list.innerHTML = companies.length === 0
+            ? "<li>Ingen virksomheder markeret som ikke interesseret.</li>"
+            : companies.map(company => `
+                <li>
+                    <a href="/leads/${encodeURIComponent(company.cvr)}" data-link>
+                        ${escapeHtml(company.companyName)}
+                    </a>
+                </li>
+            `).join("");
+    } catch {
+        list.innerHTML = "<li>Kunne ikke hente kontakthistorikken.</li>";
+    }
+}
+
+function createCustomerButton(cvr, message) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "customer-button";
+    button.textContent = "Markér som kunde";
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`/companies/${encodeURIComponent(cvr)}/customer`, {
+                method: "PUT"
+            });
+
+            if (!response.ok) {
+                message.textContent = response.status === 409
+                    ? await response.text()
+                    : "Kunne ikke markere virksomheden som kunde.";
+                return;
+            }
+
+            if (message.isConnected) await loadCompanyDetail(cvr);
+        } catch {
+            message.textContent = "Kunne ikke markere virksomheden som kunde.";
+        } finally {
+            button.disabled = false;
         }
     });
+
+    return button;
+}
+
+async function loadCustomerHistory() {
+    const list = document.getElementById("customer-history-list");
+    list.innerHTML = "<li>Indlæser kunder...</li>";
+
+    try {
+        const response = await fetch("/companies/customer-history");
+        if (!response.ok) throw new Error();
+
+        const companies = await response.json();
+
+        if (companies.length === 0) {
+            list.innerHTML = "<li>Ingen kunder endnu.</li>";
+            return;
+        }
+
+        const rows = companies.map(company => {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = `/leads/${encodeURIComponent(company.cvr)}`;
+            link.setAttribute("data-link", "");
+            link.textContent = company.companyName;
+            row.append(link);
+            return row;
+        });
+
+        list.replaceChildren(...rows);
+    } catch {
+        list.innerHTML = "<li>Kunne ikke hente kunderne.</li>";
+    }
 }
 
 function escapeHtml(value) {

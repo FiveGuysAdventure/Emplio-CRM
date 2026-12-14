@@ -24,22 +24,27 @@ public class CompanyNoteController {
     @GetMapping
     public ResponseEntity<?> getNotes(@PathVariable String cvr) {
         try {
-            List<NoteDto> notes = companyNoteService.getNotes(cvr);
-            return ResponseEntity.ok(notes);
+            return ResponseEntity.ok(companyNoteService.getNotes(cvr));
         } catch (CompanyNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(e.getMessage());
         }
     }
 
     @PostMapping
-    public ResponseEntity<?> addNote(@PathVariable String cvr, @RequestBody NoteRequest request) {
+    public ResponseEntity<?> addNote(@PathVariable String cvr,
+                                     @RequestBody NoteRequest request) {
         try {
-            NoteDto note = companyNoteService.addNote(cvr, request.note());
-            return ResponseEntity.status(HttpStatus.CREATED).body(note);
+            NoteDto savedNote = companyNoteService.addNote(cvr, request.note());
+            return ResponseEntity.status(HttpStatus.CREATED).body(savedNote);
+        } catch (CompanyNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(e.getMessage());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (CompanyNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(e.getMessage());
         }
     }
 }
