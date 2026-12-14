@@ -17,9 +17,7 @@ import java.util.List;
 @Service
 public class CompanyNoteService {
 
-    private static final int MAX_NOTE_LENGTH = 255;
 
-    private final CompanyService companyService;
     private final CompanyNoteRepo companyNoteRepo;
     private final CompanyRepo companyRepo;
 
@@ -45,17 +43,10 @@ public class CompanyNoteService {
 
     @Transactional
     public NoteDto addNote(String cvr, String text) {
-        Company company = companyService.getCompanyByCvr(cvr);
-
-        if (company.getStatus() != CompanyStatus.ONGOING_LEAD) {
-            throw new IllegalStateException(
-                    "Du kan kun tilføje noter til aktive leads."
-            );
-        }
-
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Noten må ikke være tom");
         }
+
         if (text.length() > 2000) {
             throw new IllegalArgumentException("Noten må højst være 2000 tegn");
         }
@@ -63,10 +54,15 @@ public class CompanyNoteService {
         Company company = companyRepo.findByCvr(cvr)
                 .orElseThrow(() -> new CompanyNotFoundException(cvr));
 
+        if (company.getStatus() != CompanyStatus.ONGOING_LEAD) {
+            throw new IllegalStateException("Du kan kun tilføje noter til aktive leads.");
+        }
+
         CompanyNote saved = companyNoteRepo.save(
                 new CompanyNote(company, text.trim(), LocalDateTime.now())
         );
 
         return toDto(saved);
+
     }
 }
