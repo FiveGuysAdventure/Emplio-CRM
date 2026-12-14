@@ -53,6 +53,7 @@ function showAllLeadsPage() {
         </section>
     `;
 }
+
 function showActiveLeadsPage() {
     return `
         <section class="active-leads-page">
@@ -83,7 +84,7 @@ function showCustomerHistoryPage() {
 }
 
 function showCompanyDetailPage(cvr) {
-    return  `
+    return `
         <section class="company-detail-page">
             <div class="breadcrumb">
                 <a href="/leads" data-link>Leads</a> ›
@@ -116,11 +117,11 @@ const routes = {
     // "/login": {side: employeeLogin, needsLogin: false, onRender: setupLoginForm},
     "/leads": {
         side: showAllLeadsPage, needsLogin: false, onRender: () => {
-            loadLeads(); setupCompanySearch();}
+            loadLeads();
+            setupCompanySearch();
+        }
     },
     "/active-leads": {side: showActiveLeadsPage, needsLogin: false, onRender: loadActiveLeads},
-    "/contact-history": {side: showContactHistoryPage, needsLogin: false},
-    "/customer-history": {side: showCustomerHistoryPage, needsLogin: false},
     "/follow-ups": {side: showFollowUpsPage, needsLogin: false, onRender: loadOpenFollowUps},
     "/contact-history": {side: showContactHistoryPage, needsLogin: false, onRender: loadContactHistory},
     "/customer-history": {side: showCustomerHistoryPage, needsLogin: false, onRender: loadCustomerHistory},
@@ -498,81 +499,6 @@ function setupCompanySearch() {
         sortButton.addEventListener("click", toggleSort);
     }
 }
-/*
-// Load Company Details
-async function loadCompanyDetail(cvr) {
-    const container = document.getElementById("company-detail");
-
-    try {
-        const response = await fetch(`/companies/${cvr}`);
-
-        if (!response.ok) {
-            const message = await response.text();
-            container.innerHTML = `<p class="leads-status leads-status--error">${message}</p>`;
-            return;
-        }
-
-        const company = await response.json();
-
-        document.getElementById("breadcrumb-name").textContent = company.companyName;
-
-        const badge = company.advertisingProtected
-            ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
-            : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
-
-        const callButton = company.contactPhone
-            ? `<a class="detail-btn" href="tel:${company.contactPhone}">Ring op</a>`
-            : "";
-
-        const phone = company.contactPhone
-            ? `<a href="tel:${company.contactPhone}">${formatPhone(company.contactPhone)}</a>`
-            : `<span class="muted">Ikke oplyst</span>`;
-
-        container.innerHTML = `
-            <header class="detail-hero">
-                <div class="detail-hero__avatar">${getInitials(company.companyName)}</div>
-                <div class="detail-hero__info">
-                    <h1 class="detail-hero__name">${company.companyName}</h1>
-                    <p class="detail-hero__meta">CVR ${company.cvr} · ${company.employeeCount} medarbejdere</p>
-                </div>
-                <div class="detail-hero__actions">
-                    ${badge}
-                    ${callButton}
-                </div>
-            </header>
-
-            <section class="detail-card">
-                <h2>Virksomhedsoplysninger</h2>
-                <dl class="detail-list">
-                    <div><dt>CVR</dt><dd>${company.cvr}</dd></div>
-                    <div><dt>Medarbejdere</dt><dd>${company.employeeCount}</dd></div>
-                    <div><dt>Telefon</dt><dd>${phone}</dd></div>
-                    <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
-                </dl>
-            </section>
-
-            <section class="detail-card">
-                <h2>Noter</h2>
-                <form id="note-form" class="note-form">
-                    <textarea id="note-text" maxlength="2000" placeholder="Skriv en note om samtalen..."></textarea>
-                    <div class="note-form__footer">
-                        <span id="note-error" class="note-error"></span>
-                        <button type="submit" class="detail-btn">Gem note</button>
-                    </div>
-                </form>
-                <div id="notes-list" class="notes-list">
-                    <p class="muted">Henter noter...</p>
-                </div>
-            </section>
-        `;
-
-        loadNotes(company.cvr);
-        setupNoteForm(company.cvr);
-    } catch (error) {
-        container.innerHTML = `<p class="leads-status leads-status--error">Kunne ikke hente selskabet. Prøv igen.</p>`;
-    }
-}
-*/
 
 async function loadActiveLeads() {
     const container = document.getElementById("leads-body");
@@ -598,6 +524,7 @@ async function loadActiveLeads() {
         container.innerHTML = `<p class="leads-status">Kunne ikke hente aktive leads.</p>`;
     }
 }
+
 async function loadCompanyDetail(cvr) {
     const container = document.getElementById("company-detail");
     const companyUrl = `/companies/${encodeURIComponent(cvr)}`;
@@ -613,6 +540,7 @@ async function loadCompanyDetail(cvr) {
         }
 
         const company = await response.json();
+        document.getElementById("breadcrumb-name").textContent = company.companyName;
         container.innerHTML = companyDetailHtml(company);
 
         setupLeadActivation(cvr, companyUrl, container);
@@ -632,38 +560,6 @@ async function loadCompanyDetail(cvr) {
     }
 }
 
-/*
- Load Company Details
-
-async function loadCompanyDetail(cvr) {
-    const container = document.getElementById("company-detail");
-
-    try {
-        const response = await fetch(`/companies/${cvr}/notes`);
-
-        if (!response.ok) {
-            list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
-            return;
-        }
-
-        const notes = await response.json();
-
-        if (notes.length === 0) {
-            list.innerHTML = `<p class="muted">Ingen noter endnu.</p>`;
-            return;
-        }
-
-        list.innerHTML = notes.map(note => `
-            <article class="note">
-                <time class="note__date">${formatDate(note.createdDate)}</time>
-                <p class="note__text">${escapeHtml(note.note)}</p>
-            </article>
-        `).join("");
-    } catch (error) {
-        list.innerHTML = `<p class="note-error">Kunne ikke hente noter.</p>`;
-    }
-}
-*/
 function companyDetailHtml(company) {
     const statusLabels = {
         LEADLIST: "På leadlisten",
@@ -676,59 +572,82 @@ function companyDetailHtml(company) {
         ? `<span class="badge badge--protected">Reklamebeskyttet – må ikke kontaktes</span>`
         : `<span class="badge badge--open">Ikke reklamebeskyttet</span>`;
 
+    const callButton = company.contactPhone
+        ? `<a class="detail-btn" href="tel:${escapeHtml(company.contactPhone)}">Ring op</a>`
+        : "";
+
+    const phone = company.contactPhone
+        ? `<a href="tel:${escapeHtml(company.contactPhone)}">${escapeHtml(formatPhone(company.contactPhone))}</a>`
+        : `<span class="muted">Ikke oplyst</span>`;
+
     const canActivate = company.status === "LEADLIST" && !company.advertisingProtected;
+    const isActiveLead = company.status === "ONGOING_LEAD";
 
     return `
-        <h1>${escapeHtml(company.companyName)}</h1>
-        ${badge}
+        <header class="detail-hero">
+            <div class="detail-hero__avatar">${escapeHtml(getInitials(company.companyName))}</div>
+            <div class="detail-hero__info">
+                <h1 class="detail-hero__name">${escapeHtml(company.companyName)}</h1>
+                <p class="detail-hero__meta">
+                    CVR ${escapeHtml(company.cvr)} · ${escapeHtml(company.employeeCount ?? "Ukendt")} medarbejdere
+                </p>
+            </div>
+            <div class="detail-hero__actions">
+                ${badge}
+                ${callButton}
+            </div>
+        </header>
 
-        <dl class="company-info">
-            <dt>CVR</dt>
-            <dd>${escapeHtml(company.cvr)}</dd>
-            <dt>Antal medarbejdere</dt>
-            <dd>${escapeHtml(company.employeeCount ?? "Ukendt")}</dd>
-            <dt>Telefon</dt>
-            <dd>${escapeHtml(company.contactPhone ?? "Ikke oplyst")}</dd>
-            <dt>Lead-status</dt>
-            <dd>${escapeHtml(statusLabels[company.status] ?? "Ukendt")}</dd>
-        </dl>
+        <section class="detail-card">
+            <h2>Virksomhedsoplysninger</h2>
+            <dl class="detail-list">
+                <div><dt>CVR</dt><dd>${escapeHtml(company.cvr)}</dd></div>
+                <div><dt>Medarbejdere</dt><dd>${escapeHtml(company.employeeCount ?? "Ukendt")}</dd></div>
+                <div><dt>Telefon</dt><dd>${phone}</dd></div>
+                <div><dt>Reklamebeskyttet</dt><dd>${company.advertisingProtected ? "Ja" : "Nej"}</dd></div>
+                <div><dt>Lead-status</dt><dd>${escapeHtml(statusLabels[company.status] ?? "Ukendt")}</dd></div>
+            </dl>
 
-        ${canActivate ? `
-            <button type="button" id="activate-lead">Markér som aktivt lead</button>
-            <p id="activation-message" role="status"></p>
-        ` : ""}
+            ${canActivate ? `
+                <div class="detail-card__actions">
+                    <button type="button" id="activate-lead" class="detail-btn">Markér som aktivt lead</button>
+                    <p id="activation-message" class="status-message" role="status"></p>
+                </div>
+            ` : ""}
+        </section>
 
-        ${company.status === "ONGOING_LEAD" ? `
-            <section class="company-notes">
+        ${isActiveLead ? `
+            <section class="detail-card">
                 <h2>Noter</h2>
-                <form id="company-note-form">
-                    <label for="company-note-text">Ny note</label>
-                    <textarea id="company-note-text" name="note" rows="4"
-                              maxlength="255" required></textarea>
-                    <button type="submit" disabled>Gem note</button>
+                <form id="company-note-form" class="note-form">
+                    <textarea id="company-note-text" name="note" maxlength="2000"
+                              placeholder="Skriv en note om samtalen..." required></textarea>
+                    <div class="note-form__footer">
+                        <span id="company-note-message" class="status-message" role="status"></span>
+                        <button type="submit" class="detail-btn" disabled>Gem note</button>
+                    </div>
                 </form>
-                <p id="company-note-message" role="status"></p>
-                <ul id="company-notes-list"></ul>
-                <section id="company-follow-ups">
-    <h2>Opfølgninger</h2>
+                <ul id="company-notes-list" class="notes-list"></ul>
+            </section>
 
-    <form>
-        <label for="follow-up-date">Dato</label>
-        <input id="follow-up-date" type="date" name="date" required>
+            <section id="company-follow-ups" class="detail-card">
+                <h2>Opfølgninger</h2>
+                <form class="follow-up-form">
+                    <label for="follow-up-date">Dato</label>
+                    <input id="follow-up-date" type="date" name="date" required>
 
-        <label for="follow-up-time">Tid (valgfri)</label>
-        <input id="follow-up-time" type="time" name="time">
+                    <label for="follow-up-time">Tid (valgfri)</label>
+                    <input id="follow-up-time" type="time" name="time">
 
-        <button type="submit" disabled>Gem opfølgning</button>
-    </form>
-
-    <p class="follow-up-message" role="status"></p>
-    <ul class="follow-up-list"></ul>
-</section>
+                    <button type="submit" class="detail-btn" disabled>Gem opfølgning</button>
+                </form>
+                <p class="follow-up-message status-message" role="status"></p>
+                <ul class="follow-up-list"></ul>
             </section>
         ` : ""}
     `;
 }
+
 function setupLeadActivation(cvr, companyUrl, container) {
     const button = container.querySelector("#activate-lead");
     if (!button) return;
@@ -741,7 +660,7 @@ function setupLeadActivation(cvr, companyUrl, container) {
         message.textContent = "";
 
         try {
-            const response = await fetch(`${companyUrl}/active-lead`, { method: "PUT" });
+            const response = await fetch(`${companyUrl}/active-lead`, {method: "PUT"});
 
             if (!response.ok) {
                 message.textContent = response.status === 409
@@ -758,6 +677,7 @@ function setupLeadActivation(cvr, companyUrl, container) {
         }
     });
 }
+
 async function setupCompanyNotes(notesUrl, container) {
     const form = container.querySelector("#company-note-form");
     const input = form.elements.namedItem("note");
@@ -780,8 +700,8 @@ async function setupCompanyNotes(notesUrl, container) {
         try {
             const response = await fetch(notesUrl, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ note })
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({note})
             });
 
             if (!response.ok) {
@@ -806,7 +726,7 @@ async function setupCompanyNotes(notesUrl, container) {
 }
 
 async function loadCompanyNotes(notesUrl, list) {
-    list.innerHTML = "<li>Indlæser noter...</li>";
+    list.innerHTML = `<li class="muted">Indlæser noter...</li>`;
 
     try {
         const response = await fetch(notesUrl);
@@ -814,20 +734,26 @@ async function loadCompanyNotes(notesUrl, list) {
 
         const notes = await response.json();
 
-        list.innerHTML = notes.length === 0
-            ? "<li>Ingen noter endnu.</li>"
-            : notes.map(note => {
-                const date = new Date(note.createdDate).toLocaleString("da-DK");
+        if (notes.length === 0) {
+            list.innerHTML = `<li class="muted">Ingen noter endnu.</li>`;
+            return;
+        }
 
-                return `
-                    <li>
-                        <small>${escapeHtml(date)}</small>
-                        <p>${escapeHtml(note.note)}</p>
-                    </li>
-                `;
-            }).join("");
+        list.innerHTML = notes.map(note => {
+            const date = new Date(note.createdDate).toLocaleString("da-DK", {
+                dateStyle: "medium",
+                timeStyle: "short"
+            });
+
+            return `
+                <li class="note">
+                    <time class="note__date">${escapeHtml(date)}</time>
+                    <p class="note__text">${escapeHtml(note.note)}</p>
+                </li>
+            `;
+        }).join("");
     } catch {
-        list.innerHTML = "<li>Kunne ikke hente noterne.</li>";
+        list.innerHTML = `<li class="note-error">Kunne ikke hente noterne.</li>`;
     }
 }
 
@@ -860,7 +786,7 @@ async function setupCompanyFollowUps(url, container) {
         try {
             const response = await fetch(url, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
                     date: fields.get("date"),
                     time: fields.get("time") || null
@@ -999,32 +925,26 @@ function addNotInterestedToLeadRows(container) {
 function addNotInterestedToCompanyDetail(company, container) {
     if (company.status === "NOT_INTERESTING") return;
 
-    const heading = container.querySelector("h1");
-    const row = document.createElement("div");
-    row.className = "not-interested-row";
+    const hero = container.querySelector(".detail-hero");
+    const actions = container.querySelector(".detail-hero__actions");
 
     const message = document.createElement("p");
-    message.className = "not-interested-message";
+    message.className = "status-message";
     message.setAttribute("role", "status");
+    hero.after(message);
 
-    const button = createNotInterestedButton(
+    const notInterestedButton = createNotInterestedButton(
         company.cvr,
         message,
         () => loadCompanyDetail(company.cvr)
     );
-
-    heading.before(row);
-    const actions = document.createElement("div");
-    actions.className = "company-status-actions";
-    actions.append(button);
+    actions.append(notInterestedButton);
 
     if (company.status === "ONGOING_LEAD") {
         actions.append(createCustomerButton(company.cvr, message));
     }
-
-    row.append(heading, actions);
-    row.after(message);
 }
+
 async function loadContactHistory() {
     const list = document.getElementById("contact-history-list");
     list.textContent = "Indlæser kontakthistorik...";
@@ -1048,6 +968,7 @@ async function loadContactHistory() {
         list.innerHTML = "<li>Kunne ikke hente kontakthistorikken.</li>";
     }
 }
+
 function createCustomerButton(cvr, message) {
     const button = document.createElement("button");
     button.type = "button";
@@ -1080,6 +1001,7 @@ function createCustomerButton(cvr, message) {
 
     return button;
 }
+
 async function loadCustomerHistory() {
     const list = document.getElementById("customer-history-list");
     list.innerHTML = "<li>Indlæser kunder...</li>";
@@ -1110,6 +1032,7 @@ async function loadCustomerHistory() {
         list.innerHTML = "<li>Kunne ikke hente kunderne.</li>";
     }
 }
+
 function escapeHtml(value) {
     const div = document.createElement("div");
     div.textContent = String(value);
